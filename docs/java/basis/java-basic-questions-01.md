@@ -336,7 +336,7 @@ flowchart LR
     linkStyle default stroke-width:1.5px,opacity:0.8
 ```
 
-下面来看一个考察自增自减运算符的高频笔试题：执行下面的代码后，`a`、`b`、 `c`、`d` 和 `e` 的值是？
+Interview exercise: after executing the code below, what are the values of `a`, `b`, `c`, `d`, and `e`?
 
 ```java
 int a = 9;
@@ -346,165 +346,147 @@ int d = c--;
 int e = --d;
 ```
 
-答案：`a = 11`、`b = 9`、 `c = 10`、 `d = 10`、 `e = 10`。
+Answer: `a = 11`, `b = 9`, `c = 10`, `d = 10`, and `e = 10`.
 
-### ⭐️ 移位运算符
+### ⭐️ Bit-shift operators
 
-移位运算符是最基本的运算符之一，几乎每种编程语言都包含这一运算符。移位操作中，被操作的数据被视为二进制数，移位就是将其向左或向右移动若干位的运算。
-
-移位运算符在各种框架以及 JDK 自身的源码中使用还是挺广泛的，`HashMap`（JDK1.8） 中的 `hash` 方法的源码就用到了移位运算符：
+Shifts move an integer's binary digits left or right. Java's JDK uses them in several algorithms, including the hash-spreading function of `HashMap` in Java 8:
 
 ```java
 static final int hash(Object key) {
     int h;
-    // key.hashCode()：返回散列值也就是hashcode
-    // ^：按位异或
-    // >>>:无符号右移，忽略符号位，空位都以0补齐
+    // key.hashCode() returns the hash code
+    // ^ is bitwise XOR
+    // >>> is unsigned right shift, with zero fill
     return (key == null) ? 0 : (h = key.hashCode()) ^ (h >>> 16);
   }
 
 ```
 
-**使用移位运算符的主要原因**：
+**Why use shifts?**
 
-1. **高效**：移位运算符直接对应于处理器的移位指令。现代处理器具有专门的硬件指令来执行这些移位操作，这些指令通常在一个时钟周期内完成。相比之下，乘法和除法等算术运算在硬件层面上需要更多的时钟周期来完成。
-2. **节省内存**：通过移位操作，可以使用一个整数（如 `int` 或 `long`）来存储多个布尔值或标志位，从而节省内存。
+1. **Efficient bit manipulation:** processors have dedicated shift instructions, although optimizing compilers can also transform multiplication and division by powers of two. A shift is not automatically faster in every context.
+2. **Compact storage:** a single `int` or `long` can represent many flags.
 
-移位运算符最常用于快速乘以或除以 2 的幂次方。除此之外，它还在以下方面发挥着重要作用：
-
-- **位字段管理**：例如存储和操作多个布尔值。
-- **哈希算法和加密解密**：通过移位和与、或等操作来混淆数据。
-- **数据压缩**：例如霍夫曼编码通过移位运算符可以快速处理和操作二进制数据，以生成紧凑的压缩格式。
-- **数据校验**：例如 CRC（循环冗余校验）通过移位和多项式除法生成和校验数据完整性。
-- **内存对齐**：通过移位操作，可以轻松计算和调整数据的对齐地址。
-
-掌握最基本的移位运算符知识还是很有必要的，这不光可以帮助我们在代码中使用，还可以帮助我们理解源码中涉及到移位运算符的代码。
+Applications include bit fields, hashing, cryptographic transformations, compression, checksums such as CRC, and power-of-two alignment. Understanding shifts also makes Java source code easier to analyze.
 
 ```mermaid
 flowchart TB
-    %% 定义全局样式，保持统一风格
+    %% Define consistent styles
     classDef left fill:#4CA497,color:#fff,rx:10,ry:10
     classDef right fill:#00838F,color:#fff,rx:10,ry:10
     classDef uright fill:#E99151,color:#fff,rx:10,ry:10
 
-    subgraph ShiftOps["Java 三种移位运算符"]
+    subgraph ShiftOps["Three Java shift operators"]
         direction TB
         style ShiftOps fill:#F0F2F5,stroke:#E0E6ED,stroke-width:1.5px
 
-        subgraph Left["左移 <<"]
+        subgraph Left["Left shift <<"]
             style Left fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
-            L1["操作：向左移动 n 位"]:::left
-            L2["规则：高位丢弃，低位补 0"]:::left
-            L3["效果：相当于 × 2^n"]:::left
-            L4["示例：8 << 2 = 32"]:::left
+            L1["Move left by n bits"]:::left
+            L2["Drop high bits; fill low bits with zeros"]:::left
+            L3["Effect: approximately × 2^n"]:::left
+            L4["Example: 8 << 2 = 32"]:::left
         end
 
-        subgraph Right["带符号右移 >>"]
+        subgraph Right["Signed right shift >>"]
             style Right fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
-            R1["操作：向右移动 n 位"]:::right
-            R2["规则：低位丢弃，高位补符号位"]:::right
-            R3["效果：相当于 ÷ 2^n"]:::right
-            R4["示例：-8 >> 2 = -2"]:::right
+            R1["Move right by n bits"]:::right
+            R2["Drop low bits; sign-extend"]:::right
+            R3["Effect: signed division rounding downward"]:::right
+            R4["Example: -8 >> 2 = -2"]:::right
         end
 
-        subgraph URight["无符号右移 >>>"]
+        subgraph URight["Unsigned right shift >>>"]
             style URight fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
-            U1["操作：向右移动 n 位"]:::uright
-            U2["规则：低位丢弃，高位补 0"]:::uright
-            U3["效果：逻辑右移"]:::uright
-            U4["示例：-8 >>> 2 = 1073741822"]:::uright
+            U1["Move right by n bits"]:::uright
+            U2["Drop low bits; zero-fill high bits"]:::uright
+            U3["Effect: logical right shift"]:::uright
+            U4["Example: -8 >>> 2 = 1073741822"]:::uright
         end
     end
 
     linkStyle default stroke-width:1.5px,opacity:0.8
 ```
 
-Java 中有三种移位运算符：
+Java defines three shift operators:
 
-- `<<` :左移运算符，向左移若干位，高位丢弃，低位补零。`x << n`，相当于 x 乘以 2 的 n 次方（不溢出的情况下）。
-- `>>` :带符号右移，向右移若干位，高位补符号位，低位丢弃。正数高位补 0，负数高位补 1。`x >> n`，相当于 x 除以 2 的 n 次方。
-- `>>>` :无符号右移，忽略符号位，空位都以 0 补齐。
+- **`<<`:** shifts left, discarding high bits and filling low bits with zero. Without overflow, this corresponds to multiplying by a power of two.
+- **`>>`:** signed right shift; fills high bits with the sign bit. For negative values, it is not always equivalent to ordinary integer division.
+- **`>>>`:** unsigned right shift; always fills high bits with zero.
 
-虽然移位运算本质上可以分为左移和右移，但在实际应用中，右移操作需要考虑符号位的处理方式。
+Shifts operate on integral types, not `double` or `float`. A `byte`, `short`, or `char` left operand is promoted to `int`; `long` stays `long`.
 
-由于 `double`，`float` 在二进制中的表现比较特殊，因此不能来进行移位操作。
+**What happens when the shift count exceeds the type width?** Java masks the count: an `int` uses its low five bits (effectively modulo 32), and a `long` uses its low six bits (modulo 64). Thus, shifting an `int` by 32 is equivalent to shifting by zero, while 42 is equivalent to 10.
 
-移位操作符实际上支持的类型只有 `int` 和 `long`，编译器在对 `short`、`byte`、`char` 类型进行移位前，都会将其转换为 `int` 类型再操作。
-
-**如果移位的位数超过数值所占有的位数会怎样？**
-
-当 int 类型左移/右移位数大于等于 32 位操作时，会先求余（%）后再进行左移/右移操作。也就是说左移/右移 32 位相当于不进行移位操作（32%32=0），左移/右移 42 位相当于左移/右移 10 位（42%32=10）。当 long 类型进行左移/右移操作时，由于 long 对应的二进制是 64 位，因此求余操作的基数也变成了 64。
-
-也就是说：`x<<42` 等同于 `x<<10`，`x>>42` 等同于 `x>>10`，`x >>>42` 等同于 `x >>> 10`。
-
-**左移运算符代码示例**：
+**Left-shift example:**
 
 ```java
 int i = -1;
-System.out.println("初始数据：" + i);
-System.out.println("初始数据对应的二进制字符串：" + Integer.toBinaryString(i));
+System.out.println("Initial value: " + i);
+System.out.println("Initial value in binary: " + Integer.toBinaryString(i));
 i <<= 10;
-System.out.println("左移 10 位后的数据 " + i);
-System.out.println("左移 10 位后的数据对应的二进制字符 " + Integer.toBinaryString(i));
+System.out.println("After left shift by 10: " + i);
+System.out.println("After left shift, binary: " + Integer.toBinaryString(i));
 ```
 
-输出：
+Output:
 
 ```plain
-初始数据：-1
-初始数据对应的二进制字符串：11111111111111111111111111111111
-左移 10 位后的数据 -1024
-左移 10 位后的数据对应的二进制字符 11111111111111111111110000000000
+Initial value: -1
+Initial value in binary: 11111111111111111111111111111111
+After left shift by 10: -1024
+After left shift, binary: 11111111111111111111110000000000
 ```
 
-由于左移位数大于等于 32 位操作时，会先求余（%）后再进行左移操作，所以下面的代码左移 42 位相当于左移 10 位（42%32=10），输出结果和前面的代码一样。
+Shifting an `int` left by 42 positions has the same effect as shifting it by 10 (`42 % 32 == 10`), so this example produces the same result.
 
 ```java
 int i = -1;
-System.out.println("初始数据：" + i);
-System.out.println("初始数据对应的二进制字符串：" + Integer.toBinaryString(i));
+System.out.println("Initial value: " + i);
+System.out.println("Initial value in binary: " + Integer.toBinaryString(i));
 i <<= 42;
-System.out.println("左移 10 位后的数据 " + i);
-System.out.println("左移 10 位后的数据对应的二进制字符 " + Integer.toBinaryString(i));
+System.out.println("After left shift by 10: " + i);
+System.out.println("After left shift, binary: " + Integer.toBinaryString(i));
 ```
 
-右移运算符使用类似，篇幅问题，这里就不做演示了。
+Signed and unsigned right shifts follow the same shift-distance rules; further examples are omitted for brevity.
 
-### continue、break 和 return 的区别是什么？
+### What is the difference between continue, break, and return?
 
-在循环结构中，当循环条件不满足或者循环次数达到要求时，循环会正常结束。但是，有时候可能需要在循环的过程中，当发生了某种条件之后，提前终止循环，这就需要用到下面几个关键词：
+Normally a loop stops when its condition becomes false or the intended iterations complete. Three control-flow statements can change what happens next:
 
-1. `continue`：指跳出当前的这一次循环，继续下一次循环。
-2. `break`：指跳出整个循环体，继续执行循环下面的语句。
+1. **`continue`** skips the remainder of the current iteration and proceeds toward the next iteration.
+2. **`break`** exits the nearest enclosing loop or applicable switch statement.
 
-`return` 用于跳出所在方法，结束该方法的运行。return 一般有两种用法：
+**`return`** exits the current method:
 
-1. `return;`：直接使用 return 结束方法执行，用于没有返回值函数的方法
-2. `return value;`：return 一个特定值，用于有返回值函数的方法
+1. `return;` ends a `void` method without a result.
+2. `return value;` exits a non-`void` method, providing a value to its caller.
 
 ```mermaid
 flowchart TB
-    subgraph Method["方法体"]
+    subgraph Method["Method body"]
         direction TB
         style Method fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
-        Start["方法开始"] --> Loop
+        Start["Method starts"] --> Loop
 
-        subgraph Loop["循环体 for/while"]
+        subgraph Loop["Loop for/while"]
             direction TB
             style Loop fill:#F0F2F5,stroke:#E0E6ED,stroke-width:1.5px
-            L1["循环条件判断"] -->|"满足"| L2["执行循环体"]
-            L2 --> L3{{"遇到关键字？"}}
-            L3 -->|"continue"| Continue["跳过本次<br/>继续下一次循环"]
-            L3 -->|"break"| Break["跳出整个循环"]
-            L3 -->|"无"| L1
+            L1["Loop condition"] -->|"true"| L2["Execute loop body"]
+            L2 --> L3{{"Encounter keyword?"}}
+            L3 -->|"continue"| Continue["Skip this iteration<br/>Continue to next iteration"]
+            L3 -->|"break"| Break["Exit loop"]
+            L3 -->|"none"| L1
             Continue --> L1
         end
 
-        Break --> AfterLoop["循环后的代码"]
-        L1 -->|"不满足"| AfterLoop
-        AfterLoop --> L4{{"遇到 return？"}}
-        L4 -->|"是"| Return["结束整个方法"]
-        L4 -->|"否"| End["方法正常结束"]
+        Break --> AfterLoop["After loop"]
+        L1 -->|"false"| AfterLoop
+        AfterLoop --> L4{{"Encounter return?"}}
+        L4 -->|"yes"| Return["Exit method"]
+        L4 -->|"no"| End["Method completes"]
     end
 
     classDef start fill:#E99151,color:#fff,rx:10,ry:10
@@ -520,7 +502,7 @@ flowchart TB
     linkStyle default stroke-width:1.5px,opacity:0.8
 ```
 
-思考一下：下列语句的运行结果是什么？
+What does the following program print?
 
 ```java
 public static void main(String[] args) {
@@ -550,7 +532,7 @@ public static void main(String[] args) {
 }
 ```
 
-运行结果：
+Output:
 
 ```plain
 0
