@@ -166,6 +166,13 @@
       "sourcePath": "docs/java/collection/delayqueue-source-code.md",
       "sourceRevision": "a67570a0",
       "sourceBlobSha": "37fadfbbbede35c3ecf743af92b4ad5d217179ae"
+    },
+    "docs/java/collection/linkedlist-source-code.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/linkedlist-source-code.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "6f024f4ff297f06c961cb403b36ad79997b001b3"
     }
   },
   "rules": [
@@ -193,17 +200,17 @@
     ],
     "remaining": []
   },
-  "note": "23 draft English pages tracked. Translation continues across Collections, concurrency, JVM, and other sections. Many upstream pages remain untranslated; do not mark the whole guide complete.",
+  "note": "24 English draft pages are tracked. Other upstream articles remain untranslated. Continue translating and reviewing technical correctness.",
   "validation": {
     "markdownStructure": "source/translation code-fence parity verified for the two translated full articles",
     "originalLinks": "all source Markdown link destinations preserved across seven translated Java pages",
     "chineseProse": "no Chinese characters found in the eight tracked translated pages",
     "automatedChecks": "scripts/validate-translations.mjs and .github/workflows/english-translation-ci.yml added",
-    "vuepressBuild": "Latest commits await CI execution; source-level validation passed",
+    "vuepressBuild": "Latest commits need CI confirmation",
     "internalLinkResolution": "CI docs test passed on b2df6ac9; latest commits need fresh check",
     "technicalReview": "pending",
     "review": "pending",
-    "latestContentQA": "CopyOnWriteArrayList: 11/11 headings and 18/18 code fences; DelayQueue: 15/15 headings and 22/22 code fences. Both English drafts preserve source links/images and contain no Chinese characters, including in code comments and example output.",
+    "latestContentQA": "Full English translations of CopyOnWriteArrayList (11 headings, 18 fence boundaries), DelayQueue (15 headings, 22 fence boundaries), and LinkedList (10 headings, 32 fence boundaries); zero Chinese characters and all source images and links preserved.",
     "build": "Awaiting CI on current branch head"
   }
 }
