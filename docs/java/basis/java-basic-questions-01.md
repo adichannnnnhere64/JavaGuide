@@ -1,167 +1,166 @@
 ---
-title: Java基础常见面试题总结(上)
+title: "Java Interview Questions Part 1: Fundamentals, JVM, Types and Methods"
+description: "Core Java interview preparation covering language features, JVM/JDK/JRE, bytecode, JIT/AOT, OpenJDK, syntax, primitive types, autoboxing, and methods."
 category: Java
-description: Java基础常见面试题总结：包含Java语言特点、JVM/JDK/JRE区别、字节码详解、基本数据类型、自动装箱拆箱、方法重载与重写等核心知识点，助力Java开发者面试通关。
 tag:
-  - Java基础
+  - Java Fundamentals
 head:
   - - meta
     - name: keywords
-      content: Java基础,JVM,JDK,JRE,Java SE,字节码,Java编译,自动装箱,基本数据类型,方法重载,Java面试题
+      content: "Java fundamentals,JVM,JDK,JRE,Java SE,bytecode,autoboxing,primitive types,method overloading,Java interview questions"
 ---
 
-## 基础概念与常识
+## Basic concepts and common knowledge
 
-### Java 语言有哪些特点？
+### What are the main features of the Java language?
 
-1. 简单易学（语法简单，上手容易）；
-2. 面向对象（封装，继承，多态）；
-3. 平台无关性（Java 虚拟机实现平台无关性）；
-4. 支持多线程（C++ 语言没有内置的多线程机制，因此必须调用操作系统的多线程功能来进行多线程程序设计，而 Java 语言却提供了多线程支持）；
-5. 可靠性（具备异常处理和自动内存管理机制）；
-6. 安全性（Java 语言本身的设计就提供了多重安全防护机制如访问权限修饰符、限制程序直接访问操作系统资源）；
-7. 高效性（通过 Just In Time 编译器等技术的优化，Java 语言的运行效率还是非常不错的）；
-8. 支持网络编程并且很方便；
-9. 编译与解释并存；
-10. ……
+1. **Approachable syntax:** Java is relatively straightforward to learn.
+2. **Object-oriented features:** encapsulation, inheritance, and polymorphism.
+3. **Platform independence:** compatible JVM implementations execute portable bytecode on different operating systems.
+4. **Multithreading:** the standard library provides threads and extensive concurrency utilities.
+5. **Reliability:** exception handling and automatic memory management help build robust software.
+6. **Security:** language access controls, memory safety, and runtime mechanisms provide safeguards.
+7. **Performance:** just-in-time compilation and other JVM optimizations can deliver strong performance.
+8. **Networking:** the platform provides convenient networking APIs.
+9. **Compilation and interpretation:** common JVM implementations combine them.
 
-> **🐛 修正（参见：[issue#544](https://github.com/Snailclimb/JavaGuide/issues/544)）**：C++11 开始（2011 年的时候），C++ 就引入了多线程库，在 Windows、Linux、macOS 都可以使用 `std::thread` 和 `std::async` 来创建线程。参考链接：<http://www.cplusplus.com/reference/thread/thread/?kw=thread>
+> **Correction ([issue #544](https://github.com/Snailclimb/JavaGuide/issues/544)):** Since C++11, C++ has included a standard threading library, including `std::thread` and `std::async`. C++ is not inherently without multithreading support. See the [C++ thread reference](http://www.cplusplus.com/reference/thread/thread/?kw=thread).
 
-🌈 拓展一下：
+**Beyond "Write Once, Run Anywhere":** Java's portability has been an important advantage for decades, but virtualization and container tools such as Docker have made cross-environment deployment easier for many ecosystems. The original author considers **Java's mature ecosystem** an especially important modern strength.
 
-“Write Once, Run Anywhere（一次编写，随处运行）”这句宣传口号，真心经典，流传了好多年！以至于，直到今天，依然有很多人觉得跨平台是 Java 语言最大的优势。实际上，跨平台已经不是 Java 最大的卖点了，各种 JDK 新特性也不是。目前市面上虚拟化技术已经非常成熟，比如你通过 Docker 就很容易实现跨平台了。在我看来，Java 强大的生态才是！
+### Java SE vs. Java EE
 
-### Java SE vs Java EE
+- **Java SE (Standard Edition):** the foundation of the Java platform, with the language, runtime, and standard APIs used in desktop and backend applications.
+- **Java EE (Enterprise Edition):** historically built on Java SE, providing enterprise specifications for technologies including Servlet, JSP, EJB, JPA, JTA, and JMS. Modern Java EE has evolved into **Jakarta EE** under the Eclipse Foundation.
 
-- Java SE（Java Platform, Standard Edition）: Java 平台标准版，Java 编程语言的基础，它包含了支持 Java 应用程序开发和运行的核心类库以及虚拟机等核心组件。Java SE 可以用于构建桌面应用程序或简单的服务器应用程序。
-- Java EE（Java Platform, Enterprise Edition）：Java 平台企业版，建立在 Java SE 的基础上，包含了支持企业级应用程序开发和部署的标准和规范（比如 Servlet、JSP、EJB、JDBC、JPA、JTA、JavaMail、JMS）。 Java EE 可以用于构建分布式、可移植、健壮、可伸缩和安全的服务端 Java 应用程序，例如 Web 应用程序。
+Java SE supplies the basic platform, while enterprise Java specifications define additional capabilities for larger server-side systems.
 
-简单来说，Java SE 是 Java 的基础版本，Java EE 是 Java 的高级版本。Java SE 更适合开发桌面应用程序或简单的服务器应用程序，Java EE 更适合开发复杂的企业级应用程序或 Web 应用程序。
+**Java ME (Micro Edition)** is a Java platform historically aimed at embedded or resource-limited consumer devices. It is less central to mainstream Java backend work today.
 
-除了 Java SE 和 Java EE，还有一个 Java ME（Java Platform，Micro Edition）。Java ME 是 Java 的微型版本，主要用于开发嵌入式消费电子设备的应用程序，例如手机、PDA、机顶盒、冰箱、空调等。Java ME 无需重点关注，知道有这个东西就好了，现在已经用不上了。
-
-### ⭐️ JVM vs JDK vs JRE
+### ⭐️ JVM vs. JDK vs. JRE
 
 #### JVM
 
-Java 虚拟机（Java Virtual Machine, JVM）是运行 Java 字节码的虚拟机。JVM 有针对不同系统的特定实现（Windows，Linux，macOS），目的是使用相同的字节码，它们都会给出相同的结果。字节码和不同系统的 JVM 实现是 Java 语言“一次编译，随处可以运行”的关键所在。
+The **Java Virtual Machine (JVM)** executes Java class-file bytecode. Compatible implementations exist for Windows, Linux, macOS, and other systems, enabling the same bytecode to run without a platform-specific compilation step.
 
-如下图所示，不同编程语言（Java、Groovy、Kotlin、JRuby、Clojure ...）通过各自的编译器编译成 `.class` 文件，并最终通过 JVM 在不同平台（Windows、Mac、Linux）上运行。
+Languages such as Java, Groovy, Kotlin, JRuby, and Clojure can compile to JVM class files, letting different languages use a compatible runtime.
 
-![运行在 Java 虚拟机之上的编程语言](https://oss.javaguide.cn/github/javaguide/java/basis/java-virtual-machine-program-language-os.png)
+![Languages running on the JVM](https://oss.javaguide.cn/github/javaguide/java/basis/java-virtual-machine-program-language-os.png)
 
-**JVM 并不是只有一种！只要满足 JVM 规范，每个公司、组织或者个人都可以开发自己的专属 JVM。** 也就是说我们平时接触到的 HotSpot VM 仅仅是 JVM 规范的一种实现而已。
+**The JVM is a specification rather than one product.** HotSpot is widely used, but other implementations have included OpenJ9, Zing, and JRockit. Developers can implement their own JVM if it complies with the specification.
 
-除了我们平时最常用的 HotSpot VM 外，还有 J9 VM、Zing VM、JRockit VM 等 JVM。维基百科上就有常见 JVM 的对比：[Comparison of Java virtual machines](https://en.wikipedia.org/wiki/Comparison_of_Java_virtual_machines)，感兴趣的可以去看看。并且，你可以在 [Java SE Specifications](https://docs.oracle.com/javase/specs/index.html) 上找到各个版本的 JDK 对应的 JVM 规范。
+See [Comparison of Java virtual machines](https://en.wikipedia.org/wiki/Comparison_of_Java_virtual_machines) and the [Java SE specifications](https://docs.oracle.com/javase/specs/index.html).
 
 ![](https://oss.javaguide.cn/github/javaguide/java/basis/JavaSeSpecifications.jpg)
 
-#### JDK 和 JRE
+#### JDK and JRE
 
-JDK（Java Development Kit）是一个功能齐全的 Java 开发工具包，供开发者使用，用于创建和编译 Java 程序。它包含了 JRE（Java Runtime Environment），以及编译器 javac 和其他工具，如 javadoc（文档生成器）、jdb（调试器）、jconsole（监控工具）、javap（反编译工具）等。
+The **Java Development Kit (JDK)** provides tools for developing, compiling, debugging, and running Java applications. Examples include `javac`, `javadoc`, `jdb`, `jconsole`, and `javap`.
 
-JRE 是运行已编译 Java 程序所需的环境，主要包含以下两个部分：
+Historically, the **Java Runtime Environment (JRE)** included:
 
-1. **JVM** : 也就是我们上面提到的 Java 虚拟机。
-2. **Java 基础类库（Class Library）**：一组标准的类库，提供常用的功能和 API（如 I/O 操作、网络通信、数据结构等）。
+1. **JVM:** executes compatible bytecode.
+2. **Class libraries:** implement the standard Java APIs, including I/O, networking, and data structures.
 
-简单来说，JRE 只包含运行 Java 程序所需的环境和类库，而 JDK 不仅包含 JRE，还包括用于开发和调试 Java 程序的工具。
+The JDK traditionally included a runtime plus development tools. Some applications, such as those compiling Java source at runtime, require compiler capabilities. Using the core Java reflection API itself does **not** require a separate development compiler.
 
-如果需要编写、编译 Java 程序或使用 JDK 附带的开发工具，就需要安装 JDK。某些会在运行时编译 Java 源码的应用程序（如 JSP 转换为 Servlet）也可能需要 JDK。Java 核心反射 API 属于运行时类库，使用反射本身并不要求安装完整 JDK。
+![The JDK, JRE and JVM relationship](https://oss.javaguide.cn/github/javaguide/java/basis/jdk-include-jre.png)
 
-下图清晰展示了 JDK、JRE 和 JVM 的关系。
+Java 9 introduced the module system and [`jlink` (JEP 282)](http://openjdk.java.net/jeps/282), a tool that can create custom runtime images using only the required modules. Oracle stopped distributing a separate conventional JRE download in the same way beginning with Java 11.
 
-![jdk-include-jre](https://oss.javaguide.cn/github/javaguide/java/basis/jdk-include-jre.png)
+The [Java 9 features article](https://javaguide.cn/java/new-features/java9.html) explains this change:
 
-不过，从 JDK 9 开始，就不需要区分 JDK 和 JRE 的关系了，取而代之的是模块系统（JDK 被重新组织成 94 个模块）+ [jlink](http://openjdk.java.net/jeps/282) 工具（随 Java 9 一起发布的新命令行工具，用于生成自定义 Java 运行时映像，该映像仅包含给定应用程序所需的模块）。并且，从 JDK 11 开始，Oracle 不再提供单独的 JRE 下载。
+> The JDK was reorganized into 94 modules. `jlink` can assemble a customized image containing only the modules an application depends on, potentially making runtime distributions much smaller.
 
-在 [Java 9 新特性概览](https://javaguide.cn/java/new-features/java9.html)这篇文章中，我在介绍模块化系统的时候提到：
+Custom runtime images can help containerization, deployment, memory use, and operational management.
 
-> 在引入了模块系统之后，JDK 被重新组织成 94 个模块。Java 应用可以通过新增的 jlink 工具，创建出只包含所依赖的 JDK 模块的自定义运行时镜像。这样可以极大的减少 Java 运行时环境的大小。
+### ⭐️ What is Java bytecode, and why is it useful?
 
-也就是说，可以用 jlink 根据自己的需求，创建一个更小的 runtime（运行时），而不是不管什么应用，都是同样的 JRE。
+**Bytecode** is the instruction format contained in Java class files, typically ending in `.class`. It targets the JVM instruction set rather than a particular processor, making it possible for one compiled program to run on multiple operating systems.
 
-定制的、模块化的 Java 运行时映像有助于简化 Java 应用的部署和节省内存并增强安全性和可维护性。这对于满足现代应用程序架构的需求，如虚拟化、容器化、微服务和云原生开发，是非常重要的。
+The runtime may interpret bytecode or compile it into native machine instructions, allowing optimizations while preserving portability.
 
-### ⭐️ 什么是字节码？采用字节码的好处是什么？
+**Typical source-to-execution flow:**
 
-在 Java 中，JVM 可以理解的代码就叫做字节码（即扩展名为 `.class` 的文件），它不面向任何特定的处理器，只面向虚拟机。Java 语言通过字节码的方式，在一定程度上解决了传统解释型语言执行效率低的问题，同时又保留了解释型语言可移植的特点。所以， Java 程序运行时相对来说还是高效的（不过，和 C、 C++，Rust，Go 等语言还是有一定差距的），而且，由于字节码并不针对一种特定的机器，因此，Java 程序无须重新编译便可在多种不同操作系统的计算机上运行。
+![Java source to machine code](https://oss.javaguide.cn/github/javaguide/java/basis/java-code-to-machine-code.png)
 
-**Java 程序从源代码到运行的过程如下图所示**：
+The transition from class-file bytecode to native instructions is especially important. HotSpot may initially interpret a method, detect frequently executed code paths, and compile them using its **JIT (Just-in-Time)** compiler. Later execution can reuse the native machine code.
 
-![Java程序转变为机器代码的过程](https://oss.javaguide.cn/github/javaguide/java/basis/java-code-to-machine-code.png)
+This helps explain why Java is often said to combine compilation and interpretation. However, the JVM specification does not require every implementation to use a particular interpreter or JIT.
 
-我们需要格外注意的是 `.class->机器码` 这一步。以 HotSpot 为例，JVM 加载字节码后可以先解释执行，并识别经常调用的方法和代码块（即热点代码），再由 **JIT（Just in Time Compilation）** 编译器将热点字节码编译为机器码。在当前 JVM 进程后续执行这些代码时，可以直接使用已编译的机器码。这也解释了我们为什么经常会说 **Java 是编译与解释共存的语言**。不过，JVM 规范并不要求具体实现必须包含解释器或 JIT 编译器。
+Further reading:
 
-> 🌈 拓展阅读：
->
-> - [基本功 | Java 即时编译器原理解析及实践 - 美团技术团队](https://mp.weixin.qq.com/s/7PH8o1tbjLsM4-nOnjbwLw)
-> - [基于静态编译构建微服务应用 - 阿里巴巴中间件](https://mp.weixin.qq.com/s/4haTyXUmh8m-dBQaEzwDJw)
+- [Java Just-in-Time Compilation — Meituan](https://mp.weixin.qq.com/s/7PH8o1tbjLsM4-nOnjbwLw)
+- [Building Microservices Using Static Compilation — Alibaba](https://mp.weixin.qq.com/s/4haTyXUmh8m-dBQaEzwDJw)
 
-![Java程序转变为机器代码的过程](https://oss.javaguide.cn/github/javaguide/java/basis/java-code-to-machine-code-with-jit.png)
+![Bytecode and JIT compilation](https://oss.javaguide.cn/github/javaguide/java/basis/java-code-to-machine-code-with-jit.png)
 
-> HotSpot 采用了惰性评估(Lazy Evaluation)的做法，根据二八定律，消耗大部分系统资源的只有那一小部分的代码（热点代码），而这也就是 JIT 所需要编译的部分。JVM 会根据代码每次被执行的情况收集信息并相应地做出一些优化，因此执行的次数越多，它的速度就越快。
+> HotSpot collects execution data and identifies hot methods and loops. The most frequently executed paths may account for a large share of application CPU use, so compiling those paths can be beneficial. Repeated execution does not automatically guarantee higher performance: results depend on profiling, optimization, and workload.
 
-JDK、JRE、JVM、JIT 这四者的关系如下图所示。
+The following diagrams show how JDK, JRE, JVM, and JIT relate, as well as a simplified JVM structure.
 
-![JDK、JRE、JVM、JIT 这四者的关系](https://oss.javaguide.cn/github/javaguide/java/basis/jdk-jre-jvm-jit.png)
+![JDK, JRE, JVM and JIT](https://oss.javaguide.cn/github/javaguide/java/basis/jdk-jre-jvm-jit.png)
 
-下面这张图是 JVM 的大致结构模型。
+![Simplified JVM structure](https://oss.javaguide.cn/github/javaguide/java/basis/jvm-rough-structure-model.png)
 
-![JVM 的大致结构模型](https://oss.javaguide.cn/github/javaguide/java/basis/jvm-rough-structure-model.png)
+### ⭐️ Why does Java combine compilation with interpretation?
 
-### ⭐️ 为什么说 Java 语言“编译与解释并存”？
+The traditional classification distinguishes:
 
-其实这个问题我们讲字节码的时候已经提到过，因为比较重要，所以我们这里再提一下。
+- **Compiled languages:** compilers translate source ahead of execution, commonly into native machine code. Examples include C, C++, Go, and Rust.
+- **Interpreted languages:** runtimes execute instructions through an interpreter or intermediate representation. Examples often include Python, JavaScript, and PHP.
 
-我们可以将高级编程语言按照程序的执行方式分为两种：
+![Compiled versus interpreted languages](https://oss.javaguide.cn/github/javaguide/java/basis/compiled-and-interpreted-languages.png)
 
-- **编译型**：[编译型语言](https://zh.wikipedia.org/wiki/%E7%B7%A8%E8%AD%AF%E8%AA%9E%E8%A8%80) 会通过[编译器](https://zh.wikipedia.org/wiki/%E7%B7%A8%E8%AD%AF%E5%99%A8)将源代码一次性翻译成可被该平台执行的机器码。一般情况下，编译语言的执行速度比较快，开发效率比较低。常见的编译性语言有 C、C++、Go、Rust 等等。
-- **解释型**：[解释型语言](https://zh.wikipedia.org/wiki/%E7%9B%B4%E8%AD%AF%E8%AA%9E%E8%A8%80)会通过[解释器](https://zh.wikipedia.org/wiki/直譯器)一句一句的将代码解释（interpret）为机器代码后再执行。解释型语言开发效率比较快，执行速度比较慢。常见的解释性语言有 Python、JavaScript、PHP 等等。
+This distinction is simplified. Many runtimes combine bytecode, interpretation, JIT compilation, AOT compilation, and other optimization techniques.
 
-![编译型语言和解释型语言](https://oss.javaguide.cn/github/javaguide/java/basis/compiled-and-interpreted-languages.png)
+A typical Java program is compiled by `javac` into bytecode. HotSpot may interpret that bytecode initially and compile selected hot paths into native instructions while the program runs. Other JVM implementations may choose different strategies.
 
-根据维基百科介绍：
+For historical context, see the original article's Wikipedia references on compiled languages, interpreters, bytecode, and just-in-time compilation.
 
-> 为了改善解释语言的效率而发展出的[即时编译](https://zh.wikipedia.org/wiki/即時編譯)技术，已经缩小了这两种语言间的差距。这种技术混合了编译语言与解释型语言的优点，它像编译语言一样，先把程序源代码编译成[字节码](https://zh.wikipedia.org/wiki/字节码)。到执行期时，再将字节码直译，之后执行。[Java](https://zh.wikipedia.org/wiki/Java)与[LLVM](https://zh.wikipedia.org/wiki/LLVM)是这种技术的代表产物。
->
-> 相关阅读：[基本功 | Java 即时编译器原理解析及实践](https://mp.weixin.qq.com/s/7PH8o1tbjLsM4-nOnjbwLw)
+### What are AOT's benefits, and why not always use AOT?
 
-**为什么说 Java 语言“编译与解释并存”？**
+**Ahead-of-Time compilation (AOT)** compiles code before the application runs. **Just-in-Time compilation (JIT)** compiles code during execution, using observed runtime behavior to guide optimizations.
 
-这是因为常见的 Java 实现同时使用编译和解释技术：Java 源码先由编译器生成字节码（`.class` 文件），字节码可由 JVM 解释执行，也可在运行时由 JIT 编译为机器码。字节码并非必须由解释器执行，具体执行策略由 JVM 实现决定。
+Java 9 introduced an experimental AOT tool (`jaotc`) in JEP 295, but this feature was removed in JDK 17. Modern Java AOT discussions often focus on independent toolchains such as **GraalVM Native Image**.
 
-### AOT 有什么优点？为什么不全部使用 AOT 呢？
+AOT commonly improves cold-start behavior and can reduce runtime memory consumption. JIT can adapt to observed execution patterns and optimize hot code in long-running services. Results depend on the implementation, build options, workload, and possible **profile-guided optimization (PGO)**.
 
-JDK 9 曾通过 JEP 295 引入实验性的 AOT（Ahead of Time Compilation）工具 `jaotc`，但该工具已在 JDK 17 中移除。因此，JDK 17 及之后的标准 JDK 不再包含这套内置 AOT 编译器；下文讨论的是一般意义上的 AOT，以及 GraalVM Native Image 等独立工具链（Native Image 是 GraalVM 提供的一项 AOT 技术，后文会进一步介绍 GraalVM）。和 JIT 不同，AOT 会在程序执行前将代码编译为机器码，能够减少运行时预热开销并改善启动速度，但具体的内存占用、峰值性能和适用场景取决于所使用的 AOT 实现与应用负载。
-
-下面的对比以常见的 HotSpot JIT 和 GraalVM Native Image 为例。不同 AOT 工具的实现方式并不完全相同，实际表现还会受到构建参数、应用负载，以及是否使用 PGO（Profile-Guided Optimization，即利用程序实际运行时收集的性能信息辅助优化）等因素影响。
-
-| 对比维度         | JIT（即时编译）                          | AOT（提前编译）                                    |
-| ---------------- | ---------------------------------------- | -------------------------------------------------- |
-| **编译时机**     | 运行时根据代码执行情况编译               | 构建阶段提前编译                                   |
-| **启动与预热**   | 启动后通常需要解释执行和编译热点代码     | 通常启动更快，不需要等待 JIT 预热                  |
-| **长期运行性能** | 可以利用运行时采集的信息持续优化热点代码 | 缺少完整的运行时信息，具体表现取决于实现和构建配置 |
-| **运行时内存**   | 需要保存编译器、性能数据和生成的机器码   | Native Image 等实现通常占用更少的运行时内存        |
-| **运行依赖**     | 需要 JVM 和相应运行时                    | Native Image 可以生成独立的本地可执行文件          |
-| **动态特性**     | 支持运行时加载、反射和字节码生成         | 闭世界分析工具通常需要元数据或构建期处理           |
-| **常见场景**     | 长时间运行、重视持续吞吐量的服务         | CLI、Serverless、弹性扩缩容和冷启动敏感的服务      |
+| Dimension | JIT (Just-in-Time) | AOT (Ahead-of-Time) |
+| --- | --- | --- |
+| **Compilation** | Compiles selected code during execution | Compiles application code as part of the build |
+| **Startup** | May require interpretation and warmup | Often starts faster without JIT warmup |
+| **Steady-state throughput** | Can optimize using runtime profiling | Depends on compiler and available build-time profiles |
+| **Runtime memory** | Includes compiler, profiling data, and generated machine code | Native Image commonly reduces runtime memory requirements |
+| **Runtime dependencies** | Needs a JVM and associated runtime | Native Image may produce a standalone native executable |
+| **Dynamic features** | Supports runtime class loading, reflection, and bytecode generation | Closed-world analysis may need build-time metadata |
+| **Typical uses** | Long-running high-throughput services | CLIs, serverless apps, rapid scaling, and cold-start-sensitive services |
 
 <img src="https://oss.javaguide.cn/github/javaguide/java/basis/jit-vs-aot.png" alt="JIT vs AOT" style="zoom: 25%;" />
 
-AOT 的优势主要体现在启动速度和运行时内存占用，比较适合冷启动频繁、实例生命周期较短或者需要快速扩容的应用。JIT 则能根据程序运行时收集到的信息优化热点代码，长时间运行的服务通常更容易发挥这方面的优势。二者的吞吐量和延迟表现不能只由编译方式直接下结论，还需要结合具体工具链和实际负载测试。
+AOT's main practical advantages can include faster startup and smaller runtime footprints, but it is not universally faster. JIT remains valuable for workloads that benefit from continuous runtime profiling.
 
-提到 AOT 就不得不提 [GraalVM](https://www.graalvm.org/) 了！GraalVM 是一种高性能的 JDK（完整的 JDK 发行版本），它可以运行 Java 和其他 JVM 语言，以及 JavaScript、Python 等非 JVM 语言。 GraalVM 不仅能提供 AOT 编译，还能提供 JIT 编译。感兴趣的同学，可以去看看 GraalVM 的官方文档：<https://www.graalvm.org/latest/docs/>。如果觉得官方文档看着比较难理解的话，也可以找一些文章来看看，比如：
+[GraalVM](https://www.graalvm.org/) offers Java runtime and compiler capabilities, including JIT and Native Image. See its [official documentation](https://www.graalvm.org/latest/docs/).
 
-- [基于静态编译构建微服务应用](https://mp.weixin.qq.com/s/4haTyXUmh8m-dBQaEzwDJw)
-- [走向 Native 化：Spring&Dubbo AOT 技术示例与原理讲解](https://cn.dubbo.apache.org/zh-cn/blog/2023/06/28/%e8%b5%b0%e5%90%91-native-%e5%8c%96springdubbo-aot-%e6%8a%80%e6%9c%af%e7%a4%ba%e4%be%8b%e4%b8%8e%e5%8e%9f%e7%90%86%e8%ae%b2%e8%a7%a3/)
+**Why not use GraalVM Native Image for everything?**
 
-**既然 AOT 这么多优点，那为什么不全部使用这种编译方式呢？**
+Native Image uses **closed-world analysis** at build time: it starts from known entry points and determines which code and metadata must be included in the executable. Classes only discovered dynamically at runtime may not be visible to static analysis.
 
-以 GraalVM Native Image 为例，它在构建本地可执行文件时会进行闭世界分析：构建器从程序入口出发，分析哪些类、方法和字段可能在运行时被访问，只把可达代码和必要的元数据放进最终产物。程序依旧可以接收动态输入和创建对象；构建阶段完全未知的代码则不会自动进入分析结果。
+This does not prevent applications from accepting dynamic inputs or constructing objects; it means that code not known at build time cannot automatically become part of the executable.
 
-下面这段代码中的类名来自运行时参数，构建器无法仅靠静态调用关系确定要保留哪些类：
+Consider this example, which receives a class name as a runtime argument:
 
+**Additional references retained from the original article:**
+
+- [Original source reference 1](https://zh.wikipedia.org/wiki/%25E7%25B7%25A8%25E8%25AD%25AF%25E8%25AA%259E%25E8%25A8%2580)
+- [Original source reference 2](https://zh.wikipedia.org/wiki/%25E7%25B7%25A8%25E8%25AD%25AF%25E5%2599%25A8)
+- [Original source reference 3](https://zh.wikipedia.org/wiki/%25E7%259B%25B4%25E8%25AD%25AF%25E8%25AA%259E%25E8%25A8%2580)
+- [Original source reference 4](https://zh.wikipedia.org/wiki/%E7%9B%B4%E8%AD%AF%E5%99%A8)
+- [Original source reference 5](https://zh.wikipedia.org/wiki/%E5%8D%B3%E6%99%82%E7%B7%A8%E8%AD%AF)
+- [Original source reference 6](https://zh.wikipedia.org/wiki/%E5%AD%97%E8%8A%82%E7%A0%81)
+- [Original source reference 7](https://zh.wikipedia.org/wiki/Java)
+- [Original source reference 8](https://zh.wikipedia.org/wiki/LLVM)
+- [Original source reference 9](https://cn.dubbo.apache.org/zh-cn/blog/2023/06/28/%25e8%25b5%25b0%25e5%2590%2591-native-%25e5%258c%2596springdubbo-aot-%25e6%258a%2580%25e6%259c%25af%25e7%25a4%25ba%25e4%25be%258b%25e4%25b8%258e%25e5%258e%259f%25e7%2590%2586%25e8%25ae%25b2%25e8%25a7%25a3/)
 ```java
 String className = args[0];
 Class<?> clazz = Class.forName(className);
