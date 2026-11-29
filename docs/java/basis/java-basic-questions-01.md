@@ -846,9 +846,9 @@ private static long sum() {
 }
 ```
 
-### 为什么浮点数运算的时候会有精度丢失的风险？
+### Why can floating-point arithmetic lose precision?
 
-浮点数运算精度丢失代码演示：
+Consider the following calculation:
 
 ```java
 float a = 2.0f - 1.9f;
@@ -858,28 +858,28 @@ System.out.println(b);// 0.099999905
 System.out.println(a == b);// false
 ```
 
-**为什么会出现这个问题呢？**
+**Why does this happen?**
 
-这个和计算机保存浮点数的机制有很大关系。计算机使用有限位宽的二进制格式表示 `float` 和 `double`，许多十进制小数转换为二进制后会无限循环，只能舍入为有限位数，因此存在精度损失的风险。不过，像 0.5、0.25 这样能够表示为有限二进制小数的值可以被精确表示。
+Most computers use fixed-width binary floating-point representations for `float` and `double`. Many decimal fractions have infinitely repeating binary expansions and must be rounded to nearby representable values. This can cause precision loss. However, values such as 0.5 and 0.25 have finite binary representations and can be represented exactly.
 
-就比如说十进制下的 0.2 就没办法精确转换成二进制小数：
+For example, decimal 0.2 cannot be represented exactly as a finite binary fraction:
 
 ```java
-// 0.2 转换为二进制数的过程为，不断乘以 2，直到不存在小数为止，
-// 在这个计算过程中，得到的整数部分从上到下排列就是二进制的结果。
+// Convert 0.2 to binary by repeatedly doubling the fractional part.
+// The resulting integer parts, read top to bottom, yield the binary digits.
 0.2 * 2 = 0.4 -> 0
 0.4 * 2 = 0.8 -> 0
 0.8 * 2 = 1.6 -> 1
 0.6 * 2 = 1.2 -> 1
-0.2 * 2 = 0.4 -> 0（发生循环）
+0.2 * 2 = 0.4 -> 0(cycle repeats)
 ...
 ```
 
-关于浮点数的更多内容，建议看一下[计算机系统基础（四）浮点数](http://kaito-kidd.com/2018/08/08/computer-system-float-point/)这篇文章。
+For more detail, see [Computer Systems Fundamentals: Floating-Point Numbers](http://kaito-kidd.com/2018/08/08/computer-system-float-point/).
 
-### 如何解决浮点数运算的精度丢失问题？
+### How can we avoid lost precision in decimal calculations?
 
-`BigDecimal` 可以精确表示十进制数，并提供可显式指定精度和舍入规则的运算。使用有限精度、舍入除法或转换为 `float`、`double` 时仍可能发生舍入。通常情况下，大部分需要十进制精确运算结果的业务场景（比如涉及到钱的场景）都会使用 `BigDecimal`。
+`BigDecimal` represents decimal numbers exactly and supports calculations with explicitly specified precision and rounding modes. Operations can still require rounding when limited precision or division rules are used, or when converting results to `float` or `double`. For calculations involving money or other exact decimal quantities, `BigDecimal` is commonly used.
 
 ```java
 BigDecimal a = new BigDecimal("1.0");
@@ -891,19 +891,17 @@ BigDecimal y = b.subtract(c);
 
 System.out.println(x); /* 0.2 */
 System.out.println(y); /* 0.20 */
-// 比较内容，不是比较值
+// Check object identity, not numerical equality
 System.out.println(Objects.equals(x, y)); /* false */
-// 比较值相等用相等compareTo，相等返回0
+// Use compareTo to check numerical equality; zero means equal
 System.out.println(0 == x.compareTo(y)); /* true */
 ```
 
-关于 `BigDecimal` 的详细介绍，可以看看我写的这篇文章：[BigDecimal 详解](https://javaguide.cn/java/basis/bigdecimal.html)。
+See the [detailed BigDecimal guide](https://javaguide.cn/java/basis/bigdecimal.html).
 
-### 超过 long 整型的数据应该如何表示？
+### How can integers larger than long be represented?
 
-基本数值类型都有一个表达范围，如果超过这个范围就会有数值溢出的风险。
-
-在 Java 中，64 位 long 整型是最大的整数类型。
+Primitive numeric types have fixed ranges, and calculations may overflow. Java's largest primitive integer type is the 64-bit `long`. To represent larger integers, use `BigInteger`.
 
 ```java
 long l = Long.MAX_VALUE;
@@ -911,43 +909,41 @@ System.out.println(l + 1); // -9223372036854775808
 System.out.println(l + 1 == Long.MIN_VALUE); // true
 ```
 
-`BigInteger` 内部使用 `int[]` 数组来存储任意大小的整形数据。
+`BigInteger` uses an array-backed representation for arbitrary-precision integer values (subject to available memory). Operations generally cost more than equivalent calculations with primitive integer types.
 
-相对于常规整数类型的运算来说，`BigInteger` 运算的效率会相对较低。
+## Variables
 
-## 变量
+### ⭐️ How do member variables differ from local variables?
 
-### ⭐️ 成员变量与局部变量的区别？
+| Dimension | Member variables (fields) | Local variables |
+| --- | --- | --- |
+| Declaration | Inside a class, outside methods; instance or static fields | Inside methods, constructors, or blocks |
+| Modifiers | Access modifiers, `static`, `final`, etc. | No access modifiers or `static`; `final` is allowed |
+| Storage | Instance fields belong to objects; static field storage is JVM-specific | Local-variable tables in JVM stack frames, subject to optimization |
+| Lifetime | Instance fields exist while objects do; static fields while the class is loaded | Related to block execution, scope, and frame lifetime |
+| Defaults | Type-specific defaults; final fields must meet definite-assignment rules | No automatic default; must be definitely assigned before reading |
 
-| 对比维度 | 成员变量（字段）                                                                | 局部变量                                                 |
-| -------- | ------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| 定义位置 | 定义在类中，方法之外；分为实例变量和静态变量                                    | 定义在方法、构造方法或代码块中                           |
-| 修饰符   | 可以使用访问控制修饰符、`static`、`final` 等                                    | 不能使用访问控制修饰符和 `static`，可以使用 `final`      |
-| 存储方式 | 实例字段属于对象状态；静态字段属于类，具体存储由 JVM 实现决定                   | 在 JVM 的执行模型中保存在栈帧的局部变量表中              |
-| 生存时间 | 实例变量随对象存在；静态变量随类存在，直到类卸载                                | 与所在代码块的执行及作用域有关，方法结束后对应栈帧被销毁 |
-| 默认值   | 有类型对应的默认值，如 `0`、`false`、`null`；`final` 字段还必须满足明确赋值规则 | 没有默认值；可以先声明不赋值，但读取前必须明确赋值       |
+Method and constructor parameters are a separate variable category in the Java Language Specification. They are initialized by the arguments provided when the method or constructor is called.
 
-方法参数和构造方法参数在 JLS 中属于单独的变量类别，调用时由实参初始化，不能把它们和方法体内尚未赋值的局部变量混为一谈。另外，局部引用变量和它指向的对象也要区分：引用保存在局部变量表中，对象通常分配在堆中。JIT 优化可能消除部分实际存储。
+A local reference variable is distinct from the referenced object: the variable holds a reference, while the object generally resides on the heap. JIT optimizations can eliminate some allocations.
 
-**为什么成员变量有默认值？**
+**Why do fields have default values?** The Java Language Specification (JLS) defines default initialization for class and instance fields and array elements: numerical values are zero, booleans are false, and references are null. Local variables are not default-initialized. The compiler enforces *definite assignment* before local variables are read.
 
-JLS 规定，类变量、实例变量和数组元素在创建时会被初始化为各自类型的默认值，例如数值类型为 0、`boolean` 为 `false`、引用类型为 `null`。局部变量不进行默认初始化，并受“明确赋值”（definite assignment）规则约束：在读取局部变量前，编译器必须能够确定它已经被赋值。这里是语言规范直接规定的两套初始化规则，并不是因为编译器无法预测成员变量何时赋值。
+**What about final fields?** Default initialization and definite assignment are separate rules. Blank instance `final` fields must be assigned through a valid initialization path before constructors complete normally; blank static `final` fields must be assigned in static initialization. They can also be initialized at their declarations.
 
-**`final` 成员变量并不是默认初始化的例外。** 默认初始化与编译器的明确赋值检查是两回事：`final` 字段仍然必须由程序完成一次明确赋值，可以在声明时初始化；未在声明时初始化的实例 `final` 字段必须在每个构造方法正常结束前完成赋值（也可通过实例初始化块完成），静态 `final` 字段则必须在静态初始化块中完成赋值。
-
-局部变量可以先声明，再赋值，也可以一直不读取：
+A local variable can be declared without an initializer as long as it is assigned before any read, or is never read at all:
 
 ```java
-int unused; // 合法：只声明、不读取，不要求赋值
+int unused; // Valid: declared, never read
 int count;
-// System.out.println(count); // 编译错误：读取前没有明确赋值
+// System.out.println(count); // Compile error: not definitely assigned before reading
 count = 10;
-System.out.println(count); // 合法
+System.out.println(count); // Valid
 ```
 
-参考：[JLS §4.12.5 变量的初始值](https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.12.5)、[JLS §8.3.1.2 final 字段](https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.3.1.2)。
+References: [JLS §4.12.5 — Initial Values](https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.12.5) and [JLS §8.3.1.2 — final Fields](https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.3.1.2).
 
-成员变量与局部变量代码示例：
+Example of member and local variables:
 
 ```java
 public class VariableExample {
