@@ -587,38 +587,38 @@ public class ArrayList<E> extends AbstractList<E>
 
 ```java
 /**
- * 默认初始容量大小
+ * Default initial capacity
  */
 private static final int DEFAULT_CAPACITY = 10;
 
 private static final Object[] DEFAULTCAPACITY_EMPTY_ELEMENTDATA = {};
 
 /**
- * 默认构造函数，使用初始容量10构造一个空列表(无参数构造)
+ * The default constructor starts with an empty array and grows on first insertion
  */
 public ArrayList() {
     this.elementData = DEFAULTCAPACITY_EMPTY_ELEMENTDATA;
 }
 
 /**
- * 带初始容量参数的构造函数。（用户自己指定容量）
+ * Constructor accepting an explicitly specified capacity
  */
 public ArrayList(int initialCapacity) {
-    if (initialCapacity > 0) {//初始容量大于0
-        //创建initialCapacity大小的数组
+    if (initialCapacity > 0) { // Positive capacity
+        // Allocate an array of initialCapacity elements
         this.elementData = new Object[initialCapacity];
-    } else if (initialCapacity == 0) {//初始容量等于0
-        //创建空数组
+    } else if (initialCapacity == 0) { // Zero capacity
+        // Use the shared empty array
         this.elementData = EMPTY_ELEMENTDATA;
-    } else {//初始容量小于0，抛出异常
+    } else { // Negative capacity is invalid
         throw new IllegalArgumentException("Illegal Capacity: " + initialCapacity);
     }
 }
 
 
 /**
- *构造包含指定collection元素的列表，这些元素利用该集合的迭代器按顺序返回
- *如果指定的集合为null，throws NullPointerException。
+ * Construct from a collection, preserving iteration order
+ * A null source collection causes NullPointerException
  */
 public ArrayList(Collection<? extends E> c) {
     elementData = c.toArray();
@@ -645,12 +645,12 @@ Consider a new list constructed with `new ArrayList<>()`.
 
 ```java
 /**
-* 将指定的元素追加到此列表的末尾。
+* Append an element to this list
 */
 public boolean add(E e) {
-    // 加元素之前，先调用ensureCapacityInternal方法
+    // Ensure sufficient capacity before adding the element
     ensureCapacityInternal(size + 1);  // Increments modCount!!
-    // 这里看到ArrayList添加元素的实质就相当于为数组赋值
+    // Store the element in the backing array
     elementData[size++] = e;
     return true;
 }
@@ -661,17 +661,17 @@ public boolean add(E e) {
 The source for `ensureCapacityInternal()` is:
 
 ```java
-// 根据给定的最小容量和当前数组元素来计算所需容量。
+// Calculate required capacity based on the current array
 private static int calculateCapacity(Object[] elementData, int minCapacity) {
-    // 如果当前数组元素为空数组（初始情况），返回默认容量和最小容量中的较大值作为所需容量
+    // For the shared default array, choose at least DEFAULT_CAPACITY
     if (elementData == DEFAULTCAPACITY_EMPTY_ELEMENTDATA) {
         return Math.max(DEFAULT_CAPACITY, minCapacity);
     }
-    // 否则直接返回最小容量
+    // Otherwise use minCapacity directly
     return minCapacity;
 }
 
-// 确保内部容量达到指定的最小容量。
+// Ensure the backing array can hold the requested minimum
 private void ensureCapacityInternal(int minCapacity) {
     ensureExplicitCapacity(calculateCapacity(elementData, minCapacity));
 }
@@ -680,12 +680,12 @@ private void ensureCapacityInternal(int minCapacity) {
 `ensureCapacityInternal()` computes the required capacity and calls `ensureExplicitCapacity()`:
 
 ```java
-//判断是否需要扩容
+// Check whether growth is necessary
 private void ensureExplicitCapacity(int minCapacity) {
     modCount++;
-    //判断当前数组容量是否足以存储minCapacity个元素
+    // Compare required capacity against the current array length
     if (minCapacity - elementData.length > 0)
-        //调用grow方法进行扩容
+        // Invoke grow() to expand capacity
         grow(minCapacity);
 }
 ```
@@ -700,26 +700,26 @@ Here's what happens during successive appends:
 
 ```java
 /**
- * 要分配的最大数组大小
+ * Maximum array size requested by the implementation
  */
 private static final int MAX_ARRAY_SIZE = Integer.MAX_VALUE - 8;
 
 /**
- * ArrayList扩容的核心方法。
+ * Core method for growing the ArrayList's backing array
  */
 private void grow(int minCapacity) {
-    // oldCapacity为旧容量，newCapacity为新容量
+    // oldCapacity is the previous size; newCapacity is the proposed size
     int oldCapacity = elementData.length;
-    // 将oldCapacity 右移一位，其效果相当于oldCapacity /2，
-    // 我们知道位运算的速度远远快于整除运算，整句运算式的结果就是将新容量更新为旧容量的1.5倍，
+    // Shifting a nonnegative capacity right by one divides by two
+    // The proposed new capacity is about 1.5 times the old capacity
     int newCapacity = oldCapacity + (oldCapacity >> 1);
 
-    // 然后检查新容量是否大于最小需要容量，若还是小于最小需要容量，那么就把最小需要容量当作数组的新容量，
+    // If this is not enough, use the required minimum capacity
     if (newCapacity - minCapacity < 0)
         newCapacity = minCapacity;
 
-    // 如果新容量大于 MAX_ARRAY_SIZE,进入(执行) `hugeCapacity()` 方法来比较 minCapacity 和 MAX_ARRAY_SIZE，
-    // 如果minCapacity大于最大容量，则新容量则为`Integer.MAX_VALUE`，否则，新容量大小则为 MAX_ARRAY_SIZE 即为 `Integer.MAX_VALUE - 8`。
+    // If above MAX_ARRAY_SIZE, call hugeCapacity()
+    // It selects MAX_ARRAY_SIZE or Integer.MAX_VALUE as needed
     if (newCapacity - MAX_ARRAY_SIZE > 0)
         newCapacity = hugeCapacity(minCapacity);
 
@@ -754,9 +754,9 @@ The JDK 8 implementation uses `MAX_ARRAY_SIZE = Integer.MAX_VALUE - 8` as a soft
 private static int hugeCapacity(int minCapacity) {
     if (minCapacity < 0) // overflow
         throw new OutOfMemoryError();
-    // 对minCapacity和MAX_ARRAY_SIZE进行比较
-    // 若minCapacity大，将Integer.MAX_VALUE作为新数组的大小
-    // 若MAX_ARRAY_SIZE大，将MAX_ARRAY_SIZE作为新数组的大小
+    // Compare minCapacity with MAX_ARRAY_SIZE
+    // For large minCapacity, return Integer.MAX_VALUE
+    // Otherwise return MAX_ARRAY_SIZE
     // MAX_ARRAY_SIZE = Integer.MAX_VALUE - 8;
     return (minCapacity > MAX_ARRAY_SIZE) ?
         Integer.MAX_VALUE :
@@ -773,14 +773,14 @@ private static int hugeCapacity(int minCapacity) {
 The native method signature is:
 
 ```java
-    // 我们发现 arraycopy 是一个 native 方法,接下来我们解释一下各个参数的具体意义
+    // arraycopy is a native method; these parameters describe its behavior
     /**
-    *   复制数组
-    * @param src 源数组
-    * @param srcPos 源数组中的起始位置
-    * @param dest 目标数组
-    * @param destPos 目标数组中的起始位置
-    * @param length 要复制的数组元素的数量
+    * Copy a range of array elements
+    * @param src source array
+    * @param srcPos starting index in the source
+    * @param dest destination array
+    * @param destPos starting index in the destination
+    * @param length number of elements to copy
     */
     public static native void arraycopy(Object src,  int  srcPos,
                                         Object dest, int destPos,
@@ -791,16 +791,16 @@ Example application:
 
 ```java
     /**
-     * 在此列表中的指定位置插入指定的元素。
-     *先调用 rangeCheckForAdd 对index进行界限检查；然后调用 ensureCapacityInternal 方法保证capacity足够大；
-     *再将从index开始之后的所有成员后移一个位置；将element插入index位置；最后size加1。
+     * Insert an element at the specified list index
+     * Check bounds and ensure that there is enough capacity
+     * Shift elements to the right, insert at index, then increment size
      */
     public void add(int index, E element) {
         rangeCheckForAdd(index);
 
         ensureCapacityInternal(size + 1);  // Increments modCount!!
-        //arraycopy()方法实现数组自己复制自己
-        //elementData:源数组;index:源数组中的起始位置;elementData：目标数组；index + 1：目标数组中的起始位置； size - index：要复制的数组元素的数量；
+        // arraycopy supports copying a range within the same array
+        // Move size - index elements from index to index + 1 in elementData
         System.arraycopy(elementData, index, elementData, index + 1, size - index);
         elementData[index] = element;
         size++;
@@ -841,9 +841,9 @@ Implementation excerpt:
 
 ```java
     public static int[] copyOf(int[] original, int newLength) {
-      // 申请一个新的数组
+      // Allocate a new destination array
         int[] copy = new int[newLength];
-  // 调用System.arraycopy,将源数组中的数据进行拷贝,并返回新的数组
+  // Copy elements from the source array into it, then return it
         System.arraycopy(original, 0, copy, 0,
                          Math.min(original.length, newLength));
         return copy;
@@ -854,10 +854,10 @@ Example application:
 
 ```java
    /**
-     以正确的顺序返回一个包含此列表中所有元素的数组（从第一个到最后一个元素）; 返回的数组的运行时类型是指定数组的运行时类型。
+     * Return elements in encounter order, using the requested array runtime type
      */
     public Object[] toArray() {
-    //elementData：要复制的数组；size：要复制的长度
+    // Copy size elements from elementData
         return Arrays.copyOf(elementData, size);
     }
 ```
@@ -896,9 +896,9 @@ Output:
 
 ```java
     /**
-    如有必要，增加此 ArrayList 实例的容量，以确保它至少可以容纳由minimum capacity参数指定的元素数。
+    * Ensure capacity for at least minCapacity elements, if necessary
      *
-     * @param   minCapacity   所需的最小容量
+     * @param minCapacity required minimum capacity
      */
     public void ensureCapacity(int minCapacity) {
         int minExpand = (elementData != DEFAULTCAPACITY_EMPTY_ELEMENTDATA)
@@ -929,7 +929,7 @@ public class EnsureCapacityTest {
       list.add(i);
     }
     long endTime = System.currentTimeMillis();
-    System.out.println("使用ensureCapacity方法前："+(endTime - startTime));
+    System.out.println("Without ensureCapacity: " + (endTime - startTime));
 
   }
 }
@@ -938,7 +938,7 @@ public class EnsureCapacityTest {
 Sample output:
 
 ```plain
-使用ensureCapacity方法前：2158
+Without ensureCapacity: 2158
 ```
 
 ```java
@@ -952,7 +952,7 @@ public class EnsureCapacityTest {
             list.add(i);
         }
         long endTime1 = System.currentTimeMillis();
-        System.out.println("使用ensureCapacity方法后："+(endTime1 - startTime1));
+        System.out.println("With ensureCapacity: " + (endTime1 - startTime1));
     }
 }
 ```
@@ -960,7 +960,7 @@ public class EnsureCapacityTest {
 Sample output:
 
 ```plain
-使用ensureCapacity方法后：1773
+With ensureCapacity: 1773
 ```
 
 In this example, reserving capacity reduced the measured time. Such results depend heavily on JVM warmup, garbage collection, memory pressure, and benchmark methodology. A single timing comparison is not reliable evidence of a general performance guarantee; use a tool such as JMH for serious Java microbenchmarks.
