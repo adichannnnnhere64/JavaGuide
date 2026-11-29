@@ -39,9 +39,9 @@ Hash spreading mixes bits from the original hash code, reducing clustering when 
 ```java
     static final int hash(Object key) {
       int h;
-      // key.hashCode()：返回散列值也就是hashcode
-      // ^：按位异或
-      // >>>:无符号右移，忽略符号位，空位都以0补齐
+      // key.hashCode() returns the original hash value
+      // ^ denotes bitwise XOR
+      // >>> is unsigned right shift, filling high bits with zero
       return (key == null) ? 0 : (h = key.hashCode()) ^ (h >>> 16);
   }
 ```
@@ -77,31 +77,31 @@ When the number of nodes in a bucket reaches a threshold, `treeifyBin()` decides
 
 ```java
 public class HashMap<K,V> extends AbstractMap<K,V> implements Map<K,V>, Cloneable, Serializable {
-    // 序列号
+    // Serialization version ID
     private static final long serialVersionUID = 362498820763181265L;
-    // 默认的初始容量是16
+    // Default initial table capacity: 16
     static final int DEFAULT_INITIAL_CAPACITY = 1 << 4;
-    // 最大容量
+    // Maximum table capacity
     static final int MAXIMUM_CAPACITY = 1 << 30;
-    // 默认的负载因子
+    // Default load factor
     static final float DEFAULT_LOAD_FACTOR = 0.75f;
-    // 当桶(bucket)上的结点数大于等于这个值时会转成红黑树
+    // Treeify buckets with enough nodes
     static final int TREEIFY_THRESHOLD = 8;
-    // 当桶(bucket)上的结点数小于等于这个值时树转链表
+    // Untreeify a small tree bin into a linked chain
     static final int UNTREEIFY_THRESHOLD = 6;
-    // 桶中结构转化为红黑树对应的table的最小容量
+    // Minimum table capacity required for treeification
     static final int MIN_TREEIFY_CAPACITY = 64;
-    // 存储元素的数组，总是2的幂次倍
+    // Backing table of buckets; capacity is a power of two
     transient Node<k,v>[] table;
-    // 一个包含了映射中所有键值对的集合视图
+    // Collection view containing all key-value entries
     transient Set<map.entry<k,v>> entrySet;
-    // 存放元素的个数，注意这个不等于数组的长度。
+    // Number of mappings, not the table length
     transient int size;
-    // 每次扩容和更改map结构的计数器
+    // Count of structural map modifications
     transient int modCount;
-    // 阈值(容量*负载因子) 当实际大小超过阈值时，会进行扩容
+    // Resize threshold, normally capacity times load factor
     int threshold;
-    // 负载因子
+    // Load factor
     final float loadFactor;
 }
 ```
@@ -115,12 +115,12 @@ public class HashMap<K,V> extends AbstractMap<K,V> implements Map<K,V>, Cloneabl
 **The `Node` class:**
 
 ```java
-// 继承自 Map.Entry<K,V>
+// Implements Map.Entry<K,V>
 static class Node<K,V> implements Map.Entry<K,V> {
-       final int hash;// 哈希值，存放元素到hashmap中时用来与其他元素hash值比较
-       final K key;//键
-       V value;//值
-       // 指向下一个节点
+       final int hash; // Spread hash value used to compare candidate entries
+       final K key; // Entry key
+       V value; // Entry value
+       // Reference to the next node in a collision chain
        Node<K,V> next;
        Node(int hash, K key, V value, Node<K,V> next) {
             this.hash = hash;
@@ -131,7 +131,7 @@ static class Node<K,V> implements Map.Entry<K,V> {
         public final K getKey()        { return key; }
         public final V getValue()      { return value; }
         public final String toString() { return key + "=" + value; }
-        // 重写hashCode()方法
+        // Override hashCode()
         public final int hashCode() {
             return Objects.hashCode(key) ^ Objects.hashCode(value);
         }
@@ -141,7 +141,7 @@ static class Node<K,V> implements Map.Entry<K,V> {
             value = newValue;
             return oldValue;
         }
-        // 重写 equals() 方法
+        // Override equals()
         public final boolean equals(Object o) {
             if (o == this)
                 return true;
@@ -160,15 +160,15 @@ static class Node<K,V> implements Map.Entry<K,V> {
 
 ```java
 static final class TreeNode<K,V> extends LinkedHashMap.Entry<K,V> {
-        TreeNode<K,V> parent;  // 父
-        TreeNode<K,V> left;    // 左
-        TreeNode<K,V> right;   // 右
+        TreeNode<K,V> parent;  // Parent node
+        TreeNode<K,V> left;    // Left child
+        TreeNode<K,V> right;   // Right child
         TreeNode<K,V> prev;    // needed to unlink next upon deletion
-        boolean red;           // 判断颜色
+        boolean red;           // Red-black color flag
         TreeNode(int hash, K key, V val, Node<K,V> next) {
             super(hash, key, val, next);
         }
-        // 返回根节点
+        // Return the root of the tree
         final TreeNode<K,V> root() {
             for (TreeNode<K,V> r = this, p;;) {
                 if ((p = r.parent) == null)
@@ -184,23 +184,23 @@ static final class TreeNode<K,V> extends LinkedHashMap.Entry<K,V> {
 The JDK 8 implementation includes four constructors for default settings, an initial capacity, an initial capacity and load factor, or copying an existing `Map`.
 
 ```java
-    // 默认构造函数。
+    // Default constructor
     public HashMap() {
         this.loadFactor = DEFAULT_LOAD_FACTOR; // all   other fields defaulted
      }
 
-     // 包含另一个“Map”的构造函数
+     // Constructor copying another Map
      public HashMap(Map<? extends K, ? extends V> m) {
          this.loadFactor = DEFAULT_LOAD_FACTOR;
-         putMapEntries(m, false);//下面会分析到这个方法
+         putMapEntries(m, false); // Implemented below
      }
 
-     // 指定“容量大小”的构造函数
+     // Constructor accepting initial capacity
      public HashMap(int initialCapacity) {
          this(initialCapacity, DEFAULT_LOAD_FACTOR);
      }
 
-     // 指定“容量大小”和“负载因子”的构造函数
+     // Constructor accepting initial capacity and load factor
      public HashMap(int initialCapacity, float loadFactor) {
          if (initialCapacity < 0)
              throw new IllegalArgumentException("Illegal initial capacity: " + initialCapacity);
@@ -209,7 +209,7 @@ The JDK 8 implementation includes four constructors for default settings, an ini
          if (loadFactor <= 0 || Float.isNaN(loadFactor))
              throw new IllegalArgumentException("Illegal load factor: " + loadFactor);
          this.loadFactor = loadFactor;
-         // 初始容量暂时存放到 threshold ，在resize中再赋值给 newCap 进行table初始化
+         // Temporarily store the proposed table capacity in threshold; resize() will allocate the table
          this.threshold = tableSizeFor(initialCapacity);
      }
 ```
@@ -224,27 +224,27 @@ The JDK 8 implementation includes four constructors for default settings, an ini
 final void putMapEntries(Map<? extends K, ? extends V> m, boolean evict) {
     int s = m.size();
     if (s > 0) {
-        // 判断table是否已经初始化
+        // Check whether the backing table has been initialized
         if (table == null) { // pre-size
             /*
-             * 未初始化，s为m的实际元素个数，ft=s/loadFactor => s=ft*loadFactor, 跟我们前面提到的
-             * 阈值=容量*负载因子 是不是很像，是的，ft指的是要添加s个元素所需的最小的容量
+             * An uninitialized table uses the source map size and load factor to estimate capacity.
+             * ft approximates the minimum table length needed to hold the mappings.
              */
             float ft = ((float)s / loadFactor) + 1.0F;
             int t = ((ft < (float)MAXIMUM_CAPACITY) ?
                     (int)ft : MAXIMUM_CAPACITY);
             /*
-             * 根据构造函数可知，table未初始化，threshold实际上是存放的初始化容量，如果添加s个元素所
-             * 需的最小容量大于初始化容量，则将最小容量扩容为最接近的2的幂次方大小作为初始化。
-             * 注意这里不是初始化阈值
+             * The threshold temporarily stores the initial table capacity before allocation.
+             * Round the required capacity up to a suitable power of two when necessary.
+             * This is the proposed capacity, not yet the actual resize threshold.
              */
             if (t > threshold)
                 threshold = tableSizeFor(t);
         }
-        // 已初始化，并且m元素个数大于阈值，进行扩容处理
+        // If the initialized table would exceed the threshold, resize it
         else if (s > threshold)
             resize();
-        // 将m中的所有元素添加至HashMap中，如果table未初始化，putVal中会调用resize初始化或扩容
+        // Insert source entries; putVal() can initialize or resize the table
         for (Map.Entry<? extends K, ? extends V> e : m.entrySet()) {
             K key = e.getKey();
             V value = e.getValue();
@@ -273,68 +273,68 @@ public V put(K key, V value) {
 final V putVal(int hash, K key, V value, boolean onlyIfAbsent,
                    boolean evict) {
     Node<K,V>[] tab; Node<K,V> p; int n, i;
-    // table未初始化或者长度为0，进行扩容
+    // Initialize or resize an absent/empty table
     if ((tab = table) == null || (n = tab.length) == 0)
         n = (tab = resize()).length;
-    // (n - 1) & hash 确定元素存放在哪个桶中，桶为空，新生成结点放入桶中(此时，这个结点是放在数组中)
+    // Select the bucket using (n - 1) & hash; create a node if it is empty
     if ((p = tab[i = (n - 1) & hash]) == null)
         tab[i] = newNode(hash, key, value, null);
-    // 桶中已经存在元素（处理hash冲突）
+    // Handle a collision in an occupied bucket
     else {
         Node<K,V> e; K k;
-        //快速判断第一个节点table[i]的key是否与插入的key一样，若相同就直接使用插入的值p替换掉旧的值e。
+        // Quickly check whether the first node has an equal key
         if (p.hash == hash &&
             ((k = p.key) == key || (key != null && key.equals(k))))
                 e = p;
-        // 判断插入的是否是红黑树节点
+        // Determine whether the bucket contains a tree
         else if (p instanceof TreeNode)
-            // 放入树中
+            // Insert or update an element in the tree
             e = ((TreeNode<K,V>)p).putTreeVal(this, tab, hash, key, value);
-        // 不是红黑树节点则说明为链表结点
+        // Otherwise this bucket uses a linked chain
         else {
-            // 在链表最末插入结点
+            // Traverse to the end of the collision chain
             for (int binCount = 0; ; ++binCount) {
-                // 到达链表的尾部
+                // Reached the end of the chain
                 if ((e = p.next) == null) {
-                    // 在尾部插入新结点
+                    // Append a new node at the tail
                     p.next = newNode(hash, key, value, null);
-                    // 结点数量达到阈值(默认为 8 )，执行 treeifyBin 方法
-                    // 这个方法会根据 HashMap 数组来决定是否转换为红黑树。
-                    // 只有当数组长度大于或者等于 64 的情况下，才会执行转换红黑树操作，以减少搜索时间。否则，就是只是对数组扩容。
+                    // Request treeification when the bucket length reaches the threshold
+                    // treeifyBin() may choose resizing instead of treeification
+                    // Convert to a tree only when table capacity is at least 64
                     if (binCount >= TREEIFY_THRESHOLD - 1) // -1 for 1st
                         treeifyBin(tab, hash);
-                    // 跳出循环
+                    // Exit the loop
                     break;
                 }
-                // 判断链表中结点的key值与插入的元素的key值是否相等
+                // Compare a chain node's key with the inserted key
                 if (e.hash == hash &&
                     ((k = e.key) == key || (key != null && key.equals(k))))
-                    // 相等，跳出循环
+                    // Matching key found; exit the loop
                     break;
-                // 用于遍历桶中的链表，与前面的e = p.next组合，可以遍历链表
+                // Advance through collision-chain nodes
                 p = e;
             }
         }
-        // 表示在桶中找到key值、hash值与插入元素相等的结点
+        // An existing mapping with the same hash and key was found
         if (e != null) {
-            // 记录e的value
+            // Save the previous value
             V oldValue = e.value;
-            // onlyIfAbsent为false或者旧值为null
+            // Replace unless onlyIfAbsent is true and an old value exists
             if (!onlyIfAbsent || oldValue == null)
-                //用新值替换旧值
+                // Assign the new value
                 e.value = value;
-            // 访问后回调
+            // Access callback
             afterNodeAccess(e);
-            // 返回旧值
+            // Return the previous value
             return oldValue;
         }
     }
-    // 结构性修改
+    // Structural modification
     ++modCount;
-    // 实际大小大于阈值则扩容
+    // Grow if the number of entries exceeds the threshold
     if (++size > threshold)
         resize();
-    // 插入后回调
+    // Insertion callback
     afterNodeInsertion(evict);
     return null;
 }
@@ -354,7 +354,7 @@ public V put(K key, V value)
         return putForNullKey(value);
     int hash = hash(key);
     int i = indexFor(hash, table.length);
-    for (Entry<K,V> e = table[i]; e != null; e = e.next) { // 先遍历
+    for (Entry<K,V> e = table[i]; e != null; e = e.next) { // Traverse first
         Object k;
         if (e.hash == hash && ((k = e.key) == key || key.equals(k))) {
             V oldValue = e.value;
@@ -365,7 +365,7 @@ public V put(K key, V value)
     }
 
     modCount++;
-    addEntry(hash, key, value, i);  // 再插入
+    addEntry(hash, key, value, i);  // Then insert the entry
     return null;
 }
 ```
@@ -382,16 +382,16 @@ final Node<K,V> getNode(int hash, Object key) {
     Node<K,V>[] tab; Node<K,V> first, e; int n; K k;
     if ((tab = table) != null && (n = tab.length) > 0 &&
         (first = tab[(n - 1) & hash]) != null) {
-        // 数组元素相等
+        // The first bucket entry matches
         if (first.hash == hash && // always check first node
             ((k = first.key) == key || (key != null && key.equals(k))))
             return first;
-        // 桶中不止一个节点
+        // The bucket contains more than one node
         if ((e = first.next) != null) {
-            // 在树中get
+            // Look up the entry in the tree
             if (first instanceof TreeNode)
                 return ((TreeNode<K,V>)first).getTreeNode(hash, key);
-            // 在链表中get
+            // Search the linked collision chain
             do {
                 if (e.hash == hash &&
                     ((k = e.key) == key || (key != null && key.equals(k))))
@@ -416,26 +416,26 @@ final Node<K,V>[] resize() {
     int oldThr = threshold;
     int newCap, newThr = 0;
     if (oldCap > 0) {
-        // 超过最大值就不再扩充了，就只好随你碰撞去吧
+        // At maximum table capacity, do not expand further
         if (oldCap >= MAXIMUM_CAPACITY) {
             threshold = Integer.MAX_VALUE;
             return oldTab;
         }
-        // 没超过最大值，就扩充为原来的2倍
+        // Below maximum, double the old capacity
         else if ((newCap = oldCap << 1) < MAXIMUM_CAPACITY && oldCap >= DEFAULT_INITIAL_CAPACITY)
             newThr = oldThr << 1; // double threshold
     }
     else if (oldThr > 0) // initial capacity was placed in threshold
-        // 创建对象时初始化容量大小放在threshold中，此时只需要将其作为新的数组容量
+        // During first allocation, threshold contains the requested capacity
         newCap = oldThr;
     else {
-        // signifies using defaults 无参构造函数创建的对象在这里计算容量和阈值
+        // Default-constructed map: initialize capacity and threshold
         newCap = DEFAULT_INITIAL_CAPACITY;
         newThr = (int)(DEFAULT_LOAD_FACTOR * DEFAULT_INITIAL_CAPACITY);
     }
     if (newThr == 0) {
-        // 创建时指定了初始化容量或者负载因子，在这里进行阈值初始化，
-    	// 或者扩容前的旧容量小于16，在这里计算新的resize上限
+        // Determine initial threshold based on requested capacity or load factor
+    	// Or adjust the resize threshold for a small table
         float ft = (float)newCap * loadFactor;
         newThr = (newCap < MAXIMUM_CAPACITY && ft < (float)MAXIMUM_CAPACITY ? (int)ft : Integer.MAX_VALUE);
     }
@@ -444,17 +444,17 @@ final Node<K,V>[] resize() {
         Node<K,V>[] newTab = (Node<K,V>[])new Node[newCap];
     table = newTab;
     if (oldTab != null) {
-        // 把每个bucket都移动到新的buckets中
+        // Transfer entries to the new table
         for (int j = 0; j < oldCap; ++j) {
             Node<K,V> e;
             if ((e = oldTab[j]) != null) {
                 oldTab[j] = null;
                 if (e.next == null)
-                    // 只有一个节点，直接计算元素新的位置即可
+                    // A single node can be moved directly to its new bucket index
                     newTab[e.hash & (newCap - 1)] = e;
                 else if (e instanceof TreeNode)
-                    // 将红黑树拆分成2棵子树，如果子树节点数小于等于 UNTREEIFY_THRESHOLD（默认为 6），则将子树转换为链表。
-                    // 如果子树节点数大于 UNTREEIFY_THRESHOLD，则保持子树的树结构。
+                    // Split tree nodes into low/high groups; small groups may become chains
+                    // Larger groups remain tree bins
                     ((TreeNode<K,V>)e).split(this, newTab, j, oldCap);
                 else {
                     Node<K,V> loHead = null, loTail = null;
@@ -462,7 +462,7 @@ final Node<K,V>[] resize() {
                     Node<K,V> next;
                     do {
                         next = e.next;
-                        // 原索引
+                        // Entry remains at the old index
                         if ((e.hash & oldCap) == 0) {
                             if (loTail == null)
                                 loHead = e;
@@ -470,7 +470,7 @@ final Node<K,V>[] resize() {
                                 loTail.next = e;
                             loTail = e;
                         }
-                        // 原索引+oldCap
+                        // Entry moves to old index + oldCapacity
                         else {
                             if (hiTail == null)
                                 hiHead = e;
@@ -479,12 +479,12 @@ final Node<K,V>[] resize() {
                             hiTail = e;
                         }
                     } while ((e = next) != null);
-                    // 原索引放到bucket里
+                    // Attach low group to its bucket
                     if (loTail != null) {
                         loTail.next = null;
                         newTab[j] = loHead;
                     }
-                    // 原索引+oldCap放到bucket里
+                    // Attach high group to its bucket
                     if (hiTail != null) {
                         hiTail.next = null;
                         newTab[j + oldCap] = hiHead;
@@ -510,54 +510,54 @@ public class HashMapDemo {
 
     public static void main(String[] args) {
         HashMap<String, String> map = new HashMap<String, String>();
-        // 键不能重复，值可以重复
-        map.put("san", "张三");
-        map.put("si", "李四");
-        map.put("wu", "王五");
-        map.put("wang", "老王");
-        map.put("wang", "老王2");// 老王被覆盖
-        map.put("lao", "老王");
-        System.out.println("-------直接输出hashmap:-------");
+        // Keys are unique; values may be duplicated
+        map.put("san", "Zhang San");
+        map.put("si", "Li Si");
+        map.put("wu", "Wang Wu");
+        map.put("wang", "Wang");
+        map.put("wang", "Wang 2"); // Replaces the previous value
+        map.put("lao", "Wang");
+        System.out.println("-------Print HashMap directly:-------");
         System.out.println(map);
         /**
-         * 遍历HashMap
+         * Traverse the HashMap
          */
-        // 1.获取Map中的所有键
-        System.out.println("-------foreach获取Map中所有的键:------");
+        // 1. Retrieve all keys
+        System.out.println("-------Iterate over keys:------");
         Set<String> keys = map.keySet();
         for (String key : keys) {
             System.out.print(key+"  ");
         }
-        System.out.println();//换行
-        // 2.获取Map中所有值
-        System.out.println("-------foreach获取Map中所有的值:------");
+        System.out.println(); // Newline
+        // 2. Retrieve all values
+        System.out.println("-------Iterate over values:------");
         Collection<String> values = map.values();
         for (String value : values) {
             System.out.print(value+"  ");
         }
-        System.out.println();//换行
-        // 3.得到key的值的同时得到key所对应的值
-        System.out.println("-------得到key的值的同时得到key所对应的值:-------");
+        System.out.println(); // Newline
+        // 3. Retrieve keys together with their corresponding values
+        System.out.println("-------Iterate over entries:-------");
         Set<String> keys2 = map.keySet();
         for (String key : keys2) {
             System.out.print(key + "：" + map.get(key)+"   ");
 
         }
         /**
-         * 如果既要遍历key又要value，那么建议这种方式，因为如果先获取keySet然后再执行map.get(key)，map内部会执行两次遍历。
-         * 一次是在获取keySet的时候，一次是在遍历所有key的时候。
+         * If both keys and values are needed, entrySet() is usually preferable.
+         * Iterating keySet() and calling get(key) can perform extra lookups.
          */
-        // 当我调用put(key,value)方法的时候，首先会把key和value封装到
-        // Entry这个静态内部类对象中，把Entry对象再添加到数组中，所以我们想获取
-        // map中的所有键值对，我们只要获取数组中的所有Entry对象，接下来
-        // 调用Entry对象中的getKey()和getValue()方法就能获取键值对了
+        // put(key, value) stores mappings in internal entry nodes
+        // Entries reside in the table's buckets
+        // Retrieve key-value pairs by iterating through entrySet()
+        // Use getKey() and getValue() to access each mapping
         Set<java.util.Map.Entry<String, String>> entrys = map.entrySet();
         for (java.util.Map.Entry<String, String> entry : entrys) {
             System.out.println(entry.getKey() + "--" + entry.getValue());
         }
 
         /**
-         * HashMap其他常用方法
+         * Other commonly used HashMap methods
          */
         System.out.println("after map.size()："+map.size());
         System.out.println("after map.isEmpty()："+map.isEmpty());
@@ -565,9 +565,9 @@ public class HashMapDemo {
         System.out.println("after map.remove()："+map);
         System.out.println("after map.get(si)："+map.get("si"));
         System.out.println("after map.containsKey(si)："+map.containsKey("si"));
-        System.out.println("after containsValue(李四)："+map.containsValue("李四"));
-        System.out.println(map.replace("si", "李四2"));
-        System.out.println("after map.replace(si, 李四2):"+map);
+        System.out.println("after containsValue(Li Si): " + map.containsValue("Li Si"));
+        System.out.println(map.replace("si", "Li Si 2"));
+        System.out.println("after map.replace(si, Li Si 2): " + map);
     }
 
 }
