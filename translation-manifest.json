@@ -194,6 +194,27 @@
       "sourcePath": "docs/java/collection/java-collection-questions-02.md",
       "sourceRevision": "a67570a0",
       "sourceBlobSha": "ac2bca5a52ab6ecd7cd73dce2b00cb438da8a207"
+    },
+    "docs/java/collection/priorityqueue-source-code.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/priorityqueue-source-code.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "c3cd5c5a5a84f0c2a1640d5b5a0973f27b9d6609"
+    },
+    "docs/java/new-features/java18.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/new-features/java18.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "5abd74a456b77e12875a2936564553a0178d0da7"
+    },
+    "docs/java/new-features/java16.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/new-features/java16.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "826a7e3842f68d3e90bf035674f7d0ef1b3df5d1"
     }
   },
   "rules": [
@@ -221,17 +242,17 @@
     ],
     "remaining": []
   },
-  "note": "27 English draft Markdown pages tracked. Collections interview Parts 1 and 2 and the Collections precautions guide now have full English drafts. Other upstream articles, including ArrayList, HashMap, concurrency and JVM articles, remain to translate.",
+  "note": "30 English draft Markdown pages tracked. Full JavaGuide translation is incomplete: ArrayList, HashMap, additional Java releases, concurrency, JVM and many other articles remain. Preserve premium-content restrictions and original attribution.",
   "validation": {
     "markdownStructure": "source/translation code-fence parity verified for the two translated full articles",
     "originalLinks": "all source Markdown link destinations preserved across seven translated Java pages",
     "chineseProse": "no Chinese characters found in the eight tracked translated pages",
     "automatedChecks": "scripts/validate-translations.mjs and .github/workflows/english-translation-ci.yml added",
-    "vuepressBuild": "GitHub Actions or local VuePress build not yet verified for latest translations",
+    "vuepressBuild": "Latest translation commits not yet confirmed by CI",
     "internalLinkResolution": "CI docs test passed on b2df6ac9; latest commits need fresh check",
     "technicalReview": "pending",
     "review": "pending",
-    "latestContentQA": "Translated Collections best practices and interview question Parts 1 and 2. Best practices: 6 headings/56 fences; interview Part 1: 37 headings/34 fences; interview Part 2: 23 headings/50 fences. No CJK text; original links, images, and fences preserved. Editorial and build review pending.",
+    "latestContentQA": "Six new English pages: Collections best practices (6 headings/56 fences), Collections interviews Part 1 (37/34) and Part 2 (23/50), PriorityQueue premium landing page, Java 18 (7/10), Java 16 (13/6). Every page has zero CJK characters and retains source links, code-fence boundaries and diagrams. Technical and site-build checks remain outstanding.",
     "build": "Awaiting CI on current branch head"
   }
 }
