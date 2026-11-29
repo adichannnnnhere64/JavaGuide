@@ -61,6 +61,13 @@
       "sourcePath": "docs/java/basis/money-long-vs-bigdecimal.md",
       "sourceRevision": "a67570a0",
       "sourceBlobSha": "16d580df5f42fdc1e59f78a4fd0cd8e370a5d8ee"
+    },
+    "docs/java/basis/reflection.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/reflection.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "851f91956323d2b98d582d2e5b1b89413b576147"
     }
   },
   "rules": [
@@ -94,8 +101,8 @@
     "originalLinks": "all source Markdown link destinations preserved across seven translated Java pages",
     "chineseProse": "no Chinese characters found in the eight tracked translated pages",
     "automatedChecks": "scripts/validate-translations.mjs and .github/workflows/english-translation-ci.yml added",
-    "vuepressBuild": "CI configured; no successful build observed yet",
-    "internalLinkResolution": "awaiting VuePress build",
+    "vuepressBuild": "CI passed on b2df6ac9; latest commits require fresh validation",
+    "internalLinkResolution": "CI docs test passed on b2df6ac9; latest commits need fresh check",
     "technicalReview": "pending"
   }
 }
