@@ -138,6 +138,13 @@
       "sourcePath": "docs/java/io/io-model.md",
       "sourceRevision": "a67570a0",
       "sourceBlobSha": "ba352e3d829f59f82b218fe4a520b405e8b06128"
+    },
+    "docs/java/basis/java-basic-questions-02.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/java-basic-questions-02.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "70a08afe8bbe258c710a865f0e06acb06e536563"
     }
   },
   "rules": [
@@ -165,17 +172,17 @@
     ],
     "remaining": []
   },
-  "note": "19 English draft Markdown pages tracked. All require editorial review and a passing VuePress build. The Java fundamentals interview questions Parts 1 and 2 and many other upstream documents remain untranslated.",
+  "note": "20 draft English pages are tracked. Java Interview Questions Part 2 is complete. Part 1 and most other upstream content remain Chinese; a passing build and human technical review are required before calling the site production-ready.",
   "validation": {
     "markdownStructure": "source/translation code-fence parity verified for the two translated full articles",
     "originalLinks": "all source Markdown link destinations preserved across seven translated Java pages",
     "chineseProse": "no Chinese characters found in the eight tracked translated pages",
     "automatedChecks": "scripts/validate-translations.mjs and .github/workflows/english-translation-ci.yml added",
-    "vuepressBuild": "Latest changes awaiting GitHub Actions results",
+    "vuepressBuild": "GitHub Actions pending for latest PR head",
     "internalLinkResolution": "CI docs test passed on b2df6ac9; latest commits need fresh check",
     "technicalReview": "pending",
     "review": "pending",
-    "latestContentQA": "Two Java landing pages (I/O and New Features), Java 10 and Java 11 features, and Java I/O models fully translated to English. Original link destinations, section counts, fenced-code counts, and images preserved for the completed pages. No Chinese prose found.",
+    "latestContentQA": "Java Interview Questions Part 2 fully translated: all 32 H2-H4 headings, 68 code fences, original URLs and diagrams preserved. No Chinese characters remain.",
     "build": "Awaiting CI on current branch head"
   }
 }
