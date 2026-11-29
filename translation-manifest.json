@@ -103,6 +103,41 @@
       "sourcePath": "docs/java/basis/serialization.md",
       "sourceRevision": "a67570a0",
       "sourceBlobSha": "04470673a6f878ff982840ca89cfc5b6118ea293"
+    },
+    "docs/java/io/README.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/io/README.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "67ccddc069890b7ea91c2572bee0eb741c73e0f5"
+    },
+    "docs/java/new-features/README.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/new-features/README.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "e0b914780ce6287de2d15f7e4faf8a7f35e2f468"
+    },
+    "docs/java/new-features/java10.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/new-features/java10.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "4db93b083f81a9ad2841f7a8fb2d95db43d2a109"
+    },
+    "docs/java/new-features/java11.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/new-features/java11.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "ad1fe00f29f08db49e8ea795c9449aa703118f6a"
+    },
+    "docs/java/io/io-model.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/io/io-model.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "ba352e3d829f59f82b218fe4a520b405e8b06128"
     }
   },
   "rules": [
@@ -130,17 +165,17 @@
     ],
     "remaining": []
   },
-  "note": "14 English draft Markdown pages are now tracked (homepage, five Java landing pages and eight technical articles). Remaining articles, including Java basics interview questions Parts 1 and 2, require translation. All drafts require CI and technical review. PR #1 remains unmerged due 403 GitHub integration merge permission; user can manually squash/merge in GitHub.",
+  "note": "19 English draft Markdown pages tracked. All require editorial review and a passing VuePress build. The Java fundamentals interview questions Parts 1 and 2 and many other upstream documents remain untranslated.",
   "validation": {
     "markdownStructure": "source/translation code-fence parity verified for the two translated full articles",
     "originalLinks": "all source Markdown link destinations preserved across seven translated Java pages",
     "chineseProse": "no Chinese characters found in the eight tracked translated pages",
     "automatedChecks": "scripts/validate-translations.mjs and .github/workflows/english-translation-ci.yml added",
-    "vuepressBuild": "Awaiting CI for newest translations; previous workflow run #18 passed on earlier head.",
+    "vuepressBuild": "Latest changes awaiting GitHub Actions results",
     "internalLinkResolution": "CI docs test passed on b2df6ac9; latest commits need fresh check",
     "technicalReview": "pending",
     "review": "pending",
-    "latestContentQA": "Generics/Wildcards and Serialization: complete English prose drafts, original URLs/images retained, source heading/fence counts matched; original sample code kept with comments translated.",
+    "latestContentQA": "Two Java landing pages (I/O and New Features), Java 10 and Java 11 features, and Java I/O models fully translated to English. Original link destinations, section counts, fenced-code counts, and images preserved for the completed pages. No Chinese prose found.",
     "build": "Awaiting CI on current branch head"
   }
 }
