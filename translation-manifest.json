@@ -10,15 +10,43 @@
       "status": "translated",
       "review": "pending",
       "sourcePath": "docs/README.md",
-      "sourceRevision": "a67570a0"
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "8e8a9404288b1f715896259a5a632ae08f79928e"
     },
     "docs/java/README.md": {
-      "status": "pending",
-      "sourcePath": "docs/java/README.md"
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/README.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "5f16c193222a882fb39e73e38ced0eb2b547a93a"
     },
     "docs/java/basis/README.md": {
-      "status": "pending",
-      "sourcePath": "docs/java/basis/README.md"
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/README.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "3ce9a23c83fa71ee1bee57432d0fb62d8f77cc5e"
+    },
+    "docs/java/collection/README.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/README.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "91f0404eefce729092b8033afc71dd136a2f063a"
+    },
+    "docs/java/concurrent/README.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/concurrent/README.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "2a1db685e6c3351f0d6b1416ae918d385ad70d0a"
+    },
+    "docs/java/jvm/README.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/jvm/README.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "dfd5e0c054129f275afdf22d527df29b2b8cc168"
     }
   },
   "rules": [
@@ -26,5 +54,26 @@
     "Do not shorten technical explanations.",
     "Validate links, Markdown, terminology, and the VuePress build before merging.",
     "Mark each completed translation with its actual upstream source revision."
-  ]
+  ],
+  "navigation": {
+    "status": "partially-translated",
+    "files": [
+      "docs/.vuepress/navbar.ts",
+      "docs/.vuepress/sidebar/index.ts",
+      "docs/.vuepress/sidebar/constants.ts",
+      "docs/.vuepress/sidebar/about-the-author.ts",
+      "docs/.vuepress/sidebar/books.ts",
+      "docs/.vuepress/sidebar/high-quality-technical-articles.ts",
+      "docs/.vuepress/sidebar/open-source-project.ts",
+      "docs/.vuepress/sidebar/roadmap.ts",
+      "docs/.vuepress/sidebar/zhuanlan.ts"
+    ],
+    "remaining": [
+      "docs/.vuepress/sidebar/ai.ts",
+      "docs/.vuepress/sidebar/ai-coding.ts",
+      "docs/.vuepress/sidebar/cs-basics.ts",
+      "docs/.vuepress/theme.ts"
+    ]
+  },
+  "note": "Translated means an English draft exists, not that all linked content is English. Every file still requires human technical review and a successful VuePress build before merging."
 }
