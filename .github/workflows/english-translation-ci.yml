@@ -1,0 +1,41 @@
+name: English translation validation
+
+on:
+  pull_request:
+    paths:
+      - "docs/**"
+      - "translation-manifest.json"
+      - "scripts/validate-translations.mjs"
+      - ".github/workflows/english-translation-ci.yml"
+  push:
+    branches:
+      - "translation/**"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Validate translated Markdown
+        run: node scripts/validate-translations.mjs
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build VuePress documentation
+        run: pnpm docs:build
