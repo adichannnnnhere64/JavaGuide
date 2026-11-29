@@ -152,6 +152,20 @@
       "sourcePath": "docs/java/basis/java-basic-questions-01.md",
       "sourceRevision": "a67570a0",
       "sourceBlobSha": "feef8f0361c9e346bca7a89c5f4bbb748fc494bc"
+    },
+    "docs/java/collection/copyonwritearraylist-source-code.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/copyonwritearraylist-source-code.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "e05d3e789595565d607858ca74d0e0e64ecd0379"
+    },
+    "docs/java/collection/delayqueue-source-code.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/delayqueue-source-code.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "37fadfbbbede35c3ecf743af92b4ad5d217179ae"
     }
   },
   "rules": [
@@ -179,17 +193,17 @@
     ],
     "remaining": []
   },
-  "note": "21 English draft Markdown pages tracked, including Java fundamentals interview Parts 1, 2 and 3. Remaining JavaGuide sections include substantial untranslated content. Human technical review and successful CI are required before declaring this production-ready.",
+  "note": "23 draft English pages tracked. Translation continues across Collections, concurrency, JVM, and other sections. Many upstream pages remain untranslated; do not mark the whole guide complete.",
   "validation": {
     "markdownStructure": "source/translation code-fence parity verified for the two translated full articles",
     "originalLinks": "all source Markdown link destinations preserved across seven translated Java pages",
     "chineseProse": "no Chinese characters found in the eight tracked translated pages",
     "automatedChecks": "scripts/validate-translations.mjs and .github/workflows/english-translation-ci.yml added",
-    "vuepressBuild": "Latest commits awaiting CI verification",
+    "vuepressBuild": "Latest commits await CI execution; source-level validation passed",
     "internalLinkResolution": "CI docs test passed on b2df6ac9; latest commits need fresh check",
     "technicalReview": "pending",
     "review": "pending",
-    "latestContentQA": "Java Fundamentals Interview Questions Part 1 translated: 40 H2-H4 headings, 88 fence boundaries, all 12 images and source reference URLs preserved (some Chinese URL paths percent-encoded); no Chinese characters remain. Parts 1, 2 and 3 now have full English drafts.",
+    "latestContentQA": "CopyOnWriteArrayList: 11/11 headings and 18/18 code fences; DelayQueue: 15/15 headings and 22/22 code fences. Both English drafts preserve source links/images and contain no Chinese characters, including in code comments and example output.",
     "build": "Awaiting CI on current branch head"
   }
 }
