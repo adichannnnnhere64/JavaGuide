@@ -64,11 +64,11 @@ Each element is held in a `Node`:
 
 ```java
 private static class Node<E> {
-    E item;// 节点值
-    Node<E> next; // 指向的下一个节点（后继节点）
-    Node<E> prev; // 指向的前一个节点（前驱结点）
+    E item; // Node element
+    Node<E> next; // Next node (successor)
+    Node<E> prev; // Previous node (predecessor)
 
-    // 初始化参数顺序分别是：前驱结点、本身节点值、后继节点
+    // Initialize predecessor, element value, and successor
     Node(Node<E> prev, E element, Node<E> next) {
         this.item = element;
         this.next = next;
@@ -82,11 +82,11 @@ private static class Node<E> {
 `LinkedList` has a no-argument constructor and a constructor taking a collection:
 
 ```java
-// 创建一个空的链表对象
+// Create an empty linked list
 public LinkedList() {
 }
 
-// 接收一个集合类型作为参数，会创建一个与传入集合相同元素的链表对象
+// Construct a linked list from the supplied collection
 public LinkedList(Collection<? extends E> c) {
     this();
     addAll(c);
@@ -101,61 +101,61 @@ Besides the `List` API, `LinkedList` supports insertion methods inherited from `
 - **`add(int index, E element)`:** insert at a specified index, generally O(n) because the list must locate the position before updating its links.
 
 ```java
-// 在链表尾部插入元素
+// Append an element to the tail
 public boolean add(E e) {
     linkLast(e);
     return true;
 }
 
-// 在链表指定位置插入元素
+// Insert at a specified index
 public void add(int index, E element) {
-    // 下标越界检查
+    // Check index bounds
     checkPositionIndex(index);
 
-    // 判断 index 是不是链表尾部位置
+    // Determine whether the index is the tail position
     if (index == size)
-        // 如果是就直接调用 linkLast 方法将元素节点插入链表尾部即可
+        // If so, append the element with linkLast
         linkLast(element);
     else
-        // 如果不是则调用 linkBefore 方法将其插入指定元素之前
+        // Otherwise, insert before the indexed element with linkBefore
         linkBefore(element, node(index));
 }
 
-// 将元素节点插入到链表尾部
+// Link a node at the tail
 void linkLast(E e) {
-    // 将最后一个元素赋值（引用传递）给节点 l
+    // Save the old tail in l
     final Node<E> l = last;
-    // 创建节点，并指定节点前驱为链表尾节点 last，后继引用为空
+    // Create a node with the old tail as predecessor and no successor
     final Node<E> newNode = new Node<>(l, e, null);
-    // 将 last 引用指向新节点
+    // Update the tail reference
     last = newNode;
-    // 判断尾节点是否为空
-    // 如果 l 是null 意味着这是第一次添加元素
+    // Check if the old tail is null
+    // A null old tail means this is the first insertion
     if (l == null)
-        // 如果是第一次添加，将first赋值为新节点，此时链表只有一个元素
+        // Set first to the new node when the list was empty
         first = newNode;
     else
-        // 如果不是第一次添加，将新节点赋值给l（添加前的最后一个元素）的next
+        // Otherwise, link the old tail's next pointer to the new node
         l.next = newNode;
     size++;
     modCount++;
 }
 
-// 在指定元素之前插入元素
+// Insert before an existing element
 void linkBefore(E e, Node<E> succ) {
-    // assert succ != null;断言 succ不为 null
-    // 定义一个节点元素保存 succ 的 prev 引用，也就是它的前一节点信息
+    // Assert that succ is non-null
+    // Save succ's previous-node reference
     final Node<E> pred = succ.prev;
-    // 初始化节点，并指明前驱和后继节点
+    // Create a node with the indicated predecessor and successor
     final Node<E> newNode = new Node<>(pred, e, succ);
-    // 将 succ 节点前驱引用 prev 指向新节点
+    // Point succ.prev at the new node
     succ.prev = newNode;
-    // 判断前驱节点是否为空，为空表示 succ 是第一个节点
+    // A missing predecessor means succ was the first node
     if (pred == null)
-        // 新节点成为第一个节点
+        // Make the new node the head
         first = newNode;
     else
-        // succ 节点前驱的后继引用指向新节点
+        // Otherwise, point the predecessor's next field at the new node
         pred.next = newNode;
     size++;
     modCount++;
@@ -171,7 +171,7 @@ Three common retrieval operations are:
 3. `get(int index)`: return the element at an index, using traversal when required.
 
 ```java
-// 获取链表的第一个元素
+// Return the first element
 public E getFirst() {
     final Node<E> f = first;
     if (f == null)
@@ -179,7 +179,7 @@ public E getFirst() {
     return f.item;
 }
 
-// 获取链表的最后一个元素
+// Return the last element
 public E getLast() {
     final Node<E> l = last;
     if (l == null)
@@ -187,11 +187,11 @@ public E getLast() {
     return l.item;
 }
 
-// 获取链表指定位置的元素
+// Return the element at an index
 public E get(int index) {
-  // 下标越界检查，如果越界就抛异常
+  // Check the index and throw if out of bounds
   checkElementIndex(index);
-  // 返回链表中对应下标的元素
+  // Return the value at the specified index
   return node(index).item;
 }
 ```
@@ -199,14 +199,14 @@ public E get(int index) {
 The key implementation is `node(int index)`:
 
 ```java
-// 返回指定下标的非空节点
+// Return the non-null node at an index
 Node<E> node(int index) {
-    // 断言下标未越界
+    // Assert the index is valid
     // assert isElementIndex(index);
-    // 如果index小于size的二分之一  从前开始查找（向后查找）  反之向前查找
+    // Search from the nearer end: the head for the first half, tail for the second
     if (index < (size >> 1)) {
         Node<E> x = first;
-        // 遍历，循环向后查找，直至 i == index
+        // Traverse forward until reaching the requested index
         for (int i = 0; i < index; i++)
             x = x.next;
         return x;
@@ -234,7 +234,7 @@ Common removal methods include:
 5. `clear()`: remove all elements.
 
 ```java
-// 删除并返回链表的第一个元素
+// Remove and return the first element
 public E removeFirst() {
     final Node<E> f = first;
     if (f == null)
@@ -242,7 +242,7 @@ public E removeFirst() {
     return unlinkFirst(f);
 }
 
-// 删除并返回链表的最后一个元素
+// Remove and return the last element
 public E removeLast() {
     final Node<E> l = last;
     if (l == null)
@@ -250,9 +250,9 @@ public E removeLast() {
     return unlinkLast(l);
 }
 
-// 删除链表中首次出现的指定元素，如果不存在该元素则返回 false
+// Remove the first matching element; false if absent
 public boolean remove(Object o) {
-    // 如果指定元素为 null，遍历链表找到第一个为 null 的元素进行删除
+    // For null, find and unlink the first null element
     if (o == null) {
         for (Node<E> x = first; x != null; x = x.next) {
             if (x.item == null) {
@@ -261,7 +261,7 @@ public boolean remove(Object o) {
             }
         }
     } else {
-        // 如果不为 null ,遍历链表找到要删除的节点
+        // For a non-null value, find and unlink the first matching node
         for (Node<E> x = first; x != null; x = x.next) {
             if (o.equals(x.item)) {
                 unlink(x);
@@ -272,9 +272,9 @@ public boolean remove(Object o) {
     return false;
 }
 
-// 删除链表指定位置的元素
+// Remove an indexed element
 public E remove(int index) {
-    // 下标越界检查，如果越界就抛异常
+    // Check index bounds and throw if invalid
     checkElementIndex(index);
     return unlink(node(index));
 }
@@ -284,38 +284,38 @@ The key implementation is `unlink(Node<E> x)`:
 
 ```java
 E unlink(Node<E> x) {
-    // 断言 x 不为 null
+    // Assert x is non-null
     // assert x != null;
-    // 获取当前节点（也就是待删除节点）的元素
+    // Save the removed element's value
     final E element = x.item;
-    // 获取当前节点的下一个节点
+    // Save the successor node
     final Node<E> next = x.next;
-    // 获取当前节点的前一个节点
+    // Save the predecessor node
     final Node<E> prev = x.prev;
 
-    // 如果前一个节点为空，则说明当前节点是头节点
+    // No predecessor means x is the head
     if (prev == null) {
-        // 直接让链表头指向当前节点的下一个节点
+        // Move first to x.next
         first = next;
-    } else { // 如果前一个节点不为空
-        // 将前一个节点的 next 指针指向当前节点的下一个节点
+    } else { // A predecessor exists
+        // Link the predecessor to the successor
         prev.next = next;
-        // 将当前节点的 prev 指针置为 null，，方便 GC 回收
+        // Clear the removed node's prev reference for GC
         x.prev = null;
     }
 
-    // 如果下一个节点为空，则说明当前节点是尾节点
+    // No successor means x is the tail
     if (next == null) {
-        // 直接让链表尾指向当前节点的前一个节点
+        // Move last to x.prev
         last = prev;
-    } else { // 如果下一个节点不为空
-        // 将下一个节点的 prev 指针指向当前节点的前一个节点
+    } else { // A successor exists
+        // Link the successor back to the predecessor
         next.prev = prev;
-        // 将当前节点的 next 指针置为 null，方便 GC 回收
+        // Clear the removed node's next reference for GC
         x.next = null;
     }
 
-    // 将当前节点元素置为 null，方便 GC 回收
+    // Clear the removed element for GC
     x.item = null;
     size--;
     modCount++;
@@ -353,15 +353,15 @@ for (String fruit : list) {
 The list's iterator implementation is central to efficient traversal.
 
 ```java
-// 双向迭代器
+// Bidirectional list iterator
 private class ListItr implements ListIterator<E> {
-    // 表示上一次调用 next() 或 previous() 方法时经过的节点；
+    // Node returned by the most recent next() or previous()
     private Node<E> lastReturned;
-    // 表示下一个要遍历的节点；
+    // Next node to visit
     private Node<E> next;
-    // 表示下一个要遍历的节点的下标，也就是当前节点的后继节点的下标；
+    // Index of the next node to visit
     private int nextIndex;
-    // 表示当前遍历期望的修改计数值，用于和 LinkedList 的 modCount 比较，判断链表是否被其他线程修改过。
+    // Expected modification count for fail-fast checking
     private int expectedModCount = modCount;
     …………
 }
@@ -370,21 +370,21 @@ private class ListItr implements ListIterator<E> {
 Let's inspect the most important `ListItr` operations. First, forward iteration:
 
 ```java
-// 判断还有没有下一个节点
+// Determine whether there is another element
 public boolean hasNext() {
-    // 判断下一个节点的下标是否小于链表的大小，如果是则表示还有下一个元素可以遍历
+    // There is a next element when nextIndex is below list size
     return nextIndex < size;
 }
-// 获取下一个节点
+// Return the next element
 public E next() {
-    // 检查在迭代过程中链表是否被修改过
+    // Check for concurrent structural modification
     checkForComodification();
-    // 判断是否还有下一个节点可以遍历，如果没有则抛出 NoSuchElementException 异常
+    // Throw if there is no next element
     if (!hasNext())
         throw new NoSuchElementException();
-    // 将 lastReturned 指向当前节点
+    // Record the node returned
     lastReturned = next;
-    // 将 next 指向下一个节点
+    // Advance the next-node reference
     next = next.next;
     nextIndex++;
     return lastReturned.item;
@@ -394,19 +394,19 @@ public E next() {
 Next, backward iteration:
 
 ```java
-// 判断是否还有前一个节点
+// Determine whether a previous element exists
 public boolean hasPrevious() {
     return nextIndex > 0;
 }
 
-// 获取前一个节点
+// Retrieve the previous element
 public E previous() {
-    // 检查是否在迭代过程中链表被修改
+    // Check for structural modification
     checkForComodification();
-    // 如果没有前一个节点，则抛出异常
+    // Throw if no previous element exists
     if (!hasPrevious())
         throw new NoSuchElementException();
-    // 将 lastReturned 和 next 指针指向上一个节点
+    // Move lastReturned and next to the predecessor
     lastReturned = next = (next == null) ? last : next.prev;
     nextIndex--;
     return lastReturned.item;
@@ -421,7 +421,7 @@ list.add("apple");
 list.add(null);
 list.add("banana");
 
-//  Collection 接口的 removeIf 方法底层依然是基于迭代器
+// Collection.removeIf is implemented through an iterator
 list.removeIf(Objects::isNull);
 
 for (String fruit : list) {
@@ -432,24 +432,24 @@ for (String fruit : list) {
 The iterator's removal implementation is:
 
 ```java
-// 从列表中删除上次被返回的元素
+// Remove the last element returned by the iterator
 public void remove() {
-    // 检查是否在迭代过程中链表被修改
+    // Check for structural modification
     checkForComodification();
-    // 如果上次返回的节点为空，则抛出异常
+    // Throw if there is no element to remove
     if (lastReturned == null)
         throw new IllegalStateException();
 
-    // 获取当前节点的下一个节点
+    // Remember the current successor
     Node<E> lastNext = lastReturned.next;
-    // 从链表中删除上次返回的节点
+    // Unlink the last returned node
     unlink(lastReturned);
-    // 修改指针
+    // Adjust iterator references
     if (next == lastReturned)
         next = lastNext;
     else
         nextIndex--;
-    // 将上次返回的节点引用置为 null，方便 GC 回收
+    // Clear lastReturned for GC
     lastReturned = null;
     expectedModCount++;
 }
@@ -460,55 +460,55 @@ public void remove() {
 Example:
 
 ```java
-// 创建 LinkedList 对象
+// Create a LinkedList
 LinkedList<String> list = new LinkedList<>();
 
-// 添加元素到链表末尾
+// Append elements to the list
 list.add("apple");
 list.add("banana");
 list.add("pear");
-System.out.println("链表内容：" + list);
+System.out.println("List contents: " + list);
 
-// 在指定位置插入元素
+// Insert at an index
 list.add(1, "orange");
-System.out.println("链表内容：" + list);
+System.out.println("List contents: " + list);
 
-// 获取指定位置的元素
+// Retrieve an indexed element
 String fruit = list.get(2);
-System.out.println("索引为 2 的元素：" + fruit);
+System.out.println("Element at index 2: " + fruit);
 
-// 修改指定位置的元素
+// Update an indexed element
 list.set(3, "grape");
-System.out.println("链表内容：" + list);
+System.out.println("List contents: " + list);
 
-// 删除指定位置的元素
+// Remove an indexed element
 list.remove(0);
-System.out.println("链表内容：" + list);
+System.out.println("List contents: " + list);
 
-// 删除第一个出现的指定元素
+// Remove the first matching value
 list.remove("banana");
-System.out.println("链表内容：" + list);
+System.out.println("List contents: " + list);
 
-// 获取链表的长度
+// Get list size
 int size = list.size();
-System.out.println("链表长度：" + size);
+System.out.println("List size: " + size);
 
-// 清空链表
+// Clear the list
 list.clear();
-System.out.println("清空后的链表：" + list);
+System.out.println("List after clearing: " + list);
 ```
 
 Output:
 
 ```plain
-链表内容：[apple, banana, pear]
-链表内容：[apple, orange, banana, pear]
-索引为 2 的元素：banana
-链表内容：[apple, orange, banana, grape]
-链表内容：[orange, banana, grape]
-链表内容：[orange, grape]
-链表长度：2
-清空后的链表：[]
+List contents: [apple, banana, pear]
+List contents: [apple, orange, banana, pear]
+Element at index 2: banana
+List contents: [apple, orange, banana, grape]
+List contents: [orange, banana, grape]
+List contents: [orange, grape]
+List size: 2
+List after clearing: []
 ```
 
 <!-- @include: @article-footer.snippet.md -->
