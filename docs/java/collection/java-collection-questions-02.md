@@ -1,29 +1,29 @@
 ---
-title: Java集合常见面试题总结(下)
-description: Java集合高频面试题：深入分析HashMap底层原理、红黑树转换、哈希冲突解决、ConcurrentHashMap线程安全机制、与Hashtable区别等核心知识点。
+title: "Java Collections Interview Questions Part 2: HashMap and ConcurrentHashMap"
+description: "In-depth Java interview questions on HashMap collisions and resizing, red-black tree buckets, Hashtable, ConcurrentHashMap locking, and atomic operations."
 category: Java
 tag:
-  - Java集合
+  - Java Collections
 head:
   - - meta
     - name: keywords
-      content: HashMap,ConcurrentHashMap,Hashtable,红黑树,哈希冲突,线程安全,集合面试题
+      content: "HashMap,ConcurrentHashMap,Hashtable,red-black trees,hash collisions,thread safety,Java collections interview"
 ---
 
 <!-- @include: @article-header.snippet.md -->
 
-## Map（重要）
+## Map (important)
 
-### ⭐️ HashMap 和 Hashtable 的区别
+### ⭐️ How do HashMap and Hashtable differ?
 
-- **线程是否安全：** `HashMap` 是非线程安全的，`Hashtable` 是线程安全的，因为 `Hashtable` 内部的方法基本都经过 `synchronized` 修饰。（如果你要保证线程安全的话就使用 `ConcurrentHashMap` 吧！）；
-- **效率：** 因为线程安全的问题，`HashMap` 要比 `Hashtable` 效率高一点。另外，`Hashtable` 基本被淘汰，不要在代码中使用它；
-- **对 Null key 和 Null value 的支持：** `HashMap` 可以存储 null 的 key 和 value，但 null 作为键只能有一个，null 作为值可以有多个；Hashtable 不允许有 null 键和 null 值，否则会抛出 `NullPointerException`。
-- **初始容量大小和每次扩充容量大小的不同：** ① 创建时如果不指定容量初始值，`Hashtable` 默认的初始大小为 11，之后每次扩充，容量变为原来的 2n+1。`HashMap` 默认的初始化大小为 16。之后每次扩充，容量变为原来的 2 倍。② 创建时如果给定了容量初始值，那么 `Hashtable` 会直接使用你给定的大小，而 `HashMap` 会将其扩充为 2 的幂次方大小（`HashMap` 中的 `tableSizeFor()` 方法保证，下面给出了源代码）。也就是说 `HashMap` 总是使用 2 的幂作为哈希表的大小，后面会介绍到为什么是 2 的幂次方。
-- **底层数据结构：** JDK1.8 以后的 `HashMap` 在解决哈希冲突时有了较大的变化，当链表长度大于阈值（默认为 8）时，将链表转化为红黑树（将链表转换成红黑树前会判断，如果当前数组的长度小于 64，那么会选择先进行数组扩容，而不是转换为红黑树），以减少搜索时间（后文中我会结合源码对这一过程进行分析）。`Hashtable` 没有这样的机制。
-- **哈希函数的实现**：`HashMap` 对哈希值进行了高位和低位的混合扰动处理以减少冲突，而 `Hashtable` 直接使用键的 `hashCode()` 值。
+- **Thread safety:** `HashMap` is not synchronized. `Hashtable` synchronizes many methods on the map instance. For new concurrent code, usually consider `ConcurrentHashMap` instead.
+- **Performance:** `HashMap` avoids `Hashtable`'s method-level monitor locking. The actual performance difference depends on the workload.
+- **Null keys and values:** `HashMap` permits one `null` key and multiple `null` values. `Hashtable` permits neither and throws `NullPointerException` for null keys or values.
+- **Initial capacity and growth:** `Hashtable` traditionally defaults to capacity 11 and expands to `2n+1`. `HashMap` typically uses a default table capacity of 16 once initialized and doubles capacity as needed. When a capacity is specified, `HashMap` rounds the actual table size to a power of two.
+- **Underlying structure:** since JDK 8, `HashMap` can transform a long collision chain into a red-black tree when appropriate, reducing worst-case lookups. `Hashtable` does not have the same treeification design.
+- **Hash spreading:** `HashMap` mixes high and low hash-code bits to improve bucket distribution; `Hashtable` uses a different, older index calculation.
 
-**`HashMap` 中带有初始容量的构造函数：**
+**HashMap constructor with initial capacity:**
 
 ```java
     public HashMap(int initialCapacity, float loadFactor) {
@@ -43,7 +43,7 @@ head:
     }
 ```
 
-下面这个方法保证了 `HashMap` 总是使用 2 的幂作为哈希表的大小。
+The following helper rounds a requested capacity up to a power of two:
 
 ```java
 /**
@@ -60,40 +60,40 @@ static final int tableSizeFor(int cap) {
 }
 ```
 
-### HashMap 和 HashSet 区别
+### HashMap versus HashSet
 
-如果你看过 `HashSet` 源码的话就应该知道：`HashSet` 底层就是基于 `HashMap` 实现的。（`HashSet` 的源码非常非常少，因为除了 `clone()`、`writeObject()`、`readObject()` 是 `HashSet` 自己不得不实现之外，其他方法都是直接调用 `HashMap` 中的方法。
+`HashSet` is backed by a `HashMap`: set members are stored as map keys with a dummy shared value. Methods such as `add()` and `contains()` delegate to map operations.
 
-|               `HashMap`                |                                                        `HashSet`                                                         |
-| :------------------------------------: | :----------------------------------------------------------------------------------------------------------------------: |
-|           实现了 `Map` 接口            |                                                     实现 `Set` 接口                                                      |
-|               存储键值对               |                                                        仅存储对象                                                        |
-|     调用 `put()`向 map 中添加元素      |                                           调用 `add()`方法向 `Set` 中添加元素                                            |
-| `HashMap` 使用键（Key）计算 `hashcode` | `HashSet` 使用成员对象来计算 `hashcode` 值，对于两个对象来说 `hashcode` 可能相同，所以`equals()`方法用来判断对象的相等性 |
+| HashMap | HashSet |
+| --- | --- |
+| Implements `Map` | Implements `Set` |
+| Holds key-value associations | Holds unique values |
+| Uses `put(key, value)` | Uses `add(value)` |
+| Hashes keys, then uses `equals()` to distinguish collisions | Uses each member's `hashCode()` and `equals()` through the backing map |
 
-### ⭐️ HashMap 和 TreeMap 区别
+### ⭐️ HashMap versus TreeMap
 
-`TreeMap` 和 `HashMap` 都继承自 `AbstractMap`，但是需要注意的是 `TreeMap` 它还实现了 `NavigableMap` 接口和 `SortedMap` 接口。
+Both classes extend `AbstractMap`, but `TreeMap` implements the `SortedMap` and `NavigableMap` interfaces.
 
-![TreeMap 继承关系图](https://oss.javaguide.cn/github/javaguide/java/collection/treemap_hierarchy.png)
+![TreeMap inheritance hierarchy](https://oss.javaguide.cn/github/javaguide/java/collection/treemap_hierarchy.png)
 
-实现 `NavigableMap` 接口让 `TreeMap` 有了对集合内元素的搜索的能力。
+`NavigableMap` adds useful operations for ordered searches:
 
-`NavigableMap` 接口提供了丰富的方法来探索和操作键值对:
+1. **Nearest-key lookup:** `ceilingEntry()`, `floorEntry()`, `higherEntry()`, and `lowerEntry()` find nearby entries relative to a key.
+2. **Range views:** `subMap()`, `headMap()`, and `tailMap()` expose subsets without copying all entries.
+3. **Reverse-order views:** `descendingMap()` permits descending iteration.
+4. **Boundary operations:** `firstEntry()`, `lastEntry()`, `pollFirstEntry()`, and `pollLastEntry()` inspect or remove boundary entries.
 
-1. **定向搜索**: `ceilingEntry()`, `floorEntry()`, `higherEntry()` 和 `lowerEntry()` 等方法可以用于定位大于等于、小于等于、严格大于、严格小于给定键的最接近的键值对。
-2. **子集操作**: `subMap()`, `headMap()` 和 `tailMap()` 方法可以高效地创建原集合的子集视图，而无需复制整个集合。
-3. **逆序视图**:`descendingMap()` 方法返回一个逆序的 `NavigableMap` 视图，使得可以反向迭代整个 `TreeMap`。
-4. **边界操作**: `firstEntry()`, `lastEntry()`, `pollFirstEntry()` 和 `pollLastEntry()` 等方法可以方便地访问和移除元素。
+A red-black tree supports these navigation operations in O(log n) time.
 
-这些方法都是基于红黑树数据结构的属性实现的，红黑树保持平衡状态，从而保证了搜索操作的时间复杂度为 O(log n)，这让 `TreeMap` 成为了处理有序集合搜索问题的强大工具。
+`SortedMap` supplies key ordering. A `TreeMap` normally sorts by natural ordering, but a `Comparator` can define another order.
 
-实现 `SortedMap` 接口让 `TreeMap` 有了对集合中的元素根据键排序的能力。默认是按 key 的升序排序，不过我们也可以指定排序的比较器。示例代码如下：
+Example:
 
 ```java
 /**
  * @author shuang.kou
- * @createTime 2020年06月15日 17:02:00
+ * @createTime 2020-06-15 17:02:00
  */
 public class Person {
     private Integer age;
@@ -126,7 +126,7 @@ public class Person {
 }
 ```
 
-输出:
+Output:
 
 ```plain
 person1
@@ -135,9 +135,9 @@ person2
 person3
 ```
 
-可以看出，`TreeMap` 中的元素已经是按照 `Person` 的 age 字段的升序来排列了。
+The entries appear in ascending order of the `Person` age field.
 
-上面，我们是通过传入匿名内部类的方式实现的，你可以将代码替换成 Lambda 表达式实现的方式：
+The anonymous comparator in the example can also be expressed as a lambda:
 
 ```java
 TreeMap<Person, String> treeMap = new TreeMap<>((person1, person2) -> {
@@ -146,60 +146,58 @@ TreeMap<Person, String> treeMap = new TreeMap<>((person1, person2) -> {
 });
 ```
 
-**综上，相比于 `HashMap` 来说， `TreeMap` 主要多了对集合中的元素根据键排序的能力以及对集合内元素的搜索的能力。**
+**In summary:** `TreeMap` adds sorted iteration, range views, and navigational key lookups. `HashMap` normally provides lower expected per-key lookup overhead without preserving any order.
 
-### HashSet 如何检查重复？
+### How does HashSet detect duplicates?
 
-以下内容摘自我的 Java 启蒙书《Head first java》第二版：
+When an object is inserted into `HashSet`, the backing `HashMap` uses its hash code to locate a bucket. Existing candidates with matching hash codes are checked using `equals()` (or reference identity) to determine whether an equal key already exists.
 
-> 当你把对象加入 `HashSet` 时，`HashSet` 会先计算对象的 `hashcode` 值来判断对象加入的位置，同时也会与其他加入的对象的 `hashcode` 值作比较，如果没有相符的 `hashcode`，`HashSet` 会假设对象没有重复出现。但是如果发现有相同 `hashcode` 值的对象，这时会调用 `equals()` 方法来检查 `hashcode` 相等的对象是否真的相同。如果两者相同，`HashSet` 就不会让加入操作成功。
+This concept is also explained in *Head First Java*: a matching hash code narrows the search; it does not prove two objects are equal.
 
-在 JDK1.8 中，`HashSet` 的 `add()` 方法只是简单的调用了 `HashMap` 的 `put()` 方法，并且判断了一下返回值以确保是否有重复元素。直接看一下 `HashSet` 中的源码：
+In JDK 8, `HashSet.add()` delegates to `HashMap.put()` and checks the returned value:
 
 ```java
 // Returns: true if this set did not already contain the specified element
-// 返回值：当 set 中没有包含 add 的元素时返回真
+// Return true only when the element was not already present
 public boolean add(E e) {
         return map.put(e, PRESENT)==null;
 }
 ```
 
-而在 `HashMap` 的 `putVal()` 方法中也能看到如下说明：
+The backing `HashMap.putVal()` method processes duplicates using the existing key and returns the previous value when a mapping was already present:
 
 ```java
 // Returns : previous value, or null if none
-// 返回值：如果插入位置没有元素返回null，否则返回上一个元素
+// Return null for a new key, otherwise the previous value
 final V putVal(int hash, K key, V value, boolean onlyIfAbsent,
                    boolean evict) {
 ...
 }
 ```
 
-也就是说，在 JDK1.8 中，如果 `HashSet` 中已经存在相同元素，底层 `HashMap` 会保留原有键，`HashSet#add()` 返回 `false`；不存在时才会新增元素并返回 `true`。
+Thus, if `HashSet` already contains an equal value, `HashMap` keeps the existing key and `HashSet.add()` returns `false`. Otherwise the element is added and `add()` returns `true`.
 
-### ⭐️ HashMap 的底层实现
+### ⭐️ How is HashMap implemented internally?
 
-#### JDK1.8 之前
+#### Before JDK 8
 
-JDK1.8 之前 `HashMap` 底层是 **数组和链表** 结合在一起使用也就是 **链表散列**。HashMap 通过 key 的 `hashcode` 经过扰动函数处理过后得到 hash 值，然后通过 `(n - 1) & hash` 判断当前元素存放的位置（这里的 n 指的是数组的长度），如果当前位置存在元素的话，就判断该元素与要存入的元素的 hash 值以及 key 是否相同，如果相同的话，直接覆盖，不相同就通过拉链法解决冲突。
+Older `HashMap` implementations combined an array of buckets with linked lists to resolve collisions. After obtaining a key's hash code and applying a spreading function, a bucket index is calculated. If entries collide, the implementation checks hash codes and key equality, replacing an existing value when the key matches or adding a new node otherwise.
 
-`HashMap` 中的扰动函数（`hash` 方法）是用来优化哈希值的分布。通过对原始的 `hashCode()` 进行额外处理，扰动函数可以减小由于糟糕的 `hashCode()` 实现导致的碰撞，从而提高数据的分布均匀性。
+The hash-spreading function mixes bits so poor low-bit distributions do not concentrate entries in a small number of buckets.
 
-**JDK 1.8 HashMap 的 hash 方法源码:**
-
-JDK 1.8 的 hash 方法 相比于 JDK 1.7 hash 方法更加简化，但是原理不变。
+**JDK 8 hash-spreading method:**
 
 ```java
     static final int hash(Object key) {
       int h;
-      // key.hashCode()：返回散列值也就是hashcode
-      // ^：按位异或
-      // >>>:无符号右移，忽略符号位，空位都以0补齐
+      // Return key's hash code
+      // ^ is bitwise XOR
+      // >>> is unsigned right shift with zero fill
       return (key == null) ? 0 : (h = key.hashCode()) ^ (h >>> 16);
   }
 ```
 
-对比一下 JDK1.7 的 HashMap 的 hash 方法源码.
+For comparison, the JDK 7 hash-spreading method:
 
 ```java
 static int hash(int h) {
@@ -212,48 +210,39 @@ static int hash(int h) {
 }
 ```
 
-相比于 JDK1.8 的 hash 方法，JDK 1.7 的 hash 方法的性能会稍差一点点，因为毕竟扰动了 4 次。
+The earlier implementation applied several rounds of bit mixing, whereas JDK 8 simplified the operation.
 
-所谓 **“拉链法”** 就是：将链表和数组相结合。也就是说创建一个链表数组，数组中每一格就是一个链表。若遇到哈希冲突，则将冲突的值加到链表中即可。
+**Separate chaining** means each bucket stores a linked chain of entries. Multiple keys with the same bucket index can coexist in that chain.
 
-![jdk1.8 之前的内部结构-HashMap](https://oss.javaguide.cn/github/javaguide/java/collection/jdk1.7_hashmap.png)
+![HashMap bucket structure before JDK 8](https://oss.javaguide.cn/github/javaguide/java/collection/jdk1.7_hashmap.png)
 
-#### JDK1.8 之后
+#### Since JDK 8
 
-相比于之前的版本， JDK1.8 之后在解决哈希冲突时有了较大的变化，当链表长度大于阈值（默认为 8）（将链表转换成红黑树前会判断，如果当前数组的长度小于 64，那么会选择先进行数组扩容，而不是转换为红黑树）时，将链表转化为红黑树。
+JDK 8 added **red-black tree buckets** as a defense against long collision chains. Once the number of entries in a bucket reaches the treeification threshold (commonly 8), a sufficiently large table can treeify it; when the table is still smaller than 64 buckets, resizing is preferred.
 
-这样做的目的是减少搜索时间：链表的查询效率为 O(n)（n 是链表的长度），红黑树是一种自平衡二叉搜索树，其查询效率为 O(log n)。当链表较短时，O(n) 和 O(log n) 的性能差异不明显。但当链表变长时，查询性能会显著下降。
+A linked chain has O(n) lookup in its worst case; a balanced tree typically offers O(log n) operations in a crowded bucket.
 
-![jdk1.8之后的内部结构-HashMap](https://oss.javaguide.cn/github/javaguide/java/collection/jdk1.8_hashmap.png)
+![HashMap bucket structure since JDK 8](https://oss.javaguide.cn/github/javaguide/java/collection/jdk1.8_hashmap.png)
 
-**为什么优先扩容而非直接转为红黑树？**
+**Why prefer resizing for smaller tables?** Increasing the number of buckets often redistributes entries and removes collisions without requiring per-bucket tree nodes. Trees add memory and maintenance overhead.
 
-数组扩容能减少哈希冲突的发生概率（即将元素重新分散到新的、更大的数组中），这在多数情况下比直接转换为红黑树更高效。
+**Why thresholds 8 and 64?** These are engineering trade-offs. Assuming reasonably distributed hashes, a bucket with eight or more entries is rare. Treeification protects against pathological collisions, while the minimum table capacity avoids introducing tree overhead too early.
 
-红黑树需要保持自平衡，维护成本较高。并且，过早引入红黑树反而会增加复杂度。
+> `TreeMap`, `TreeSet`, and treeified `HashMap` buckets all use red-black trees to support balanced lookups rather than potentially degenerating into long linear chains.
 
-**为什么选择阈值 8 和 64？**
+**1. The `putVal()` method detects when a bucket should be treeified.**
 
-1. 泊松分布表明，链表长度达到 8 的概率极低（小于千万分之一）。在绝大多数情况下，链表长度都不会超过 8。阈值设置为 8，可以保证性能和空间效率的平衡。
-2. 数组长度阈值 64 同样是经过实践验证的经验值。在小数组中扩容成本低，优先扩容可以避免过早引入红黑树。数组大小达到 64 时，冲突概率较高，此时红黑树的性能优势开始显现。
-
-> TreeMap、TreeSet 以及 JDK1.8 之后的 HashMap 底层都用到了红黑树。红黑树就是为了解决二叉查找树的缺陷，因为二叉查找树在某些情况下会退化成一个线性结构。
-
-我们来结合源码分析一下 `HashMap` 链表到红黑树的转换。
-
-**1、 `putVal` 方法中执行链表转红黑树的判断逻辑。**
-
-链表的长度大于 8 的时候，就执行 `treeifyBin`（转换红黑树）的逻辑。
+The code examines the number of nodes traversed and invokes `treeifyBin()` when the threshold is met.
 
 ```java
-// 遍历链表
+// Traverse the bucket chain
 for (int binCount = 0; ; ++binCount) {
-    // 遍历到链表最后一个节点
+    // Advance to the final node in the chain
     if ((e = p.next) == null) {
         p.next = newNode(hash, key, value, null);
-        // 如果链表元素个数大于TREEIFY_THRESHOLD（8）
+        // When the chain reaches the treeification threshold
         if (binCount >= TREEIFY_THRESHOLD - 1) // -1 for 1st
-            // 红黑树转换（并不会直接转换成红黑树）
+            // Request treeification; resizing may happen instead
             treeifyBin(tab, hash);
         break;
     }
@@ -264,17 +253,17 @@ for (int binCount = 0; ; ++binCount) {
 }
 ```
 
-**2、`treeifyBin` 方法中判断是否真的转换为红黑树。**
+**2. The `treeifyBin()` method determines whether to treeify or resize.**
 
 ```java
 final void treeifyBin(Node<K,V>[] tab, int hash) {
     int n, index; Node<K,V> e;
-    // 判断当前数组的长度是否小于 64
+    // Check whether table length is below 64
     if (tab == null || (n = tab.length) < MIN_TREEIFY_CAPACITY)
-        // 如果当前数组的长度小于 64，那么会选择先进行数组扩容
+        // If smaller than 64, resize the table first
         resize();
     else if ((e = tab[index = (n - 1) & hash]) != null) {
-        // 否则才将列表转换为红黑树
+        // Otherwise convert the chain to a red-black tree
 
         TreeNode<K,V> hd = null, tl = null;
         do {
@@ -293,84 +282,69 @@ final void treeifyBin(Node<K,V>[] tab, int hash) {
 }
 ```
 
-将链表转换成红黑树前会判断，如果当前数组的长度小于 64，那么会选择先进行数组扩容，而不是转换为红黑树。
+If the table has fewer than 64 buckets, the implementation resizes first instead of converting the chain to a red-black tree.
 
-### ⭐️ HashMap 的长度为什么是 2 的幂次方
+### ⭐️ Why is HashMap table length a power of two?
 
-为了让 `HashMap` 存取高效并减少碰撞，我们需要确保数据尽量均匀分布。哈希值在 Java 中通常使用 `int` 表示，其范围是 `-2147483648 ~ 2147483647` 前后加起来大概 40 亿的映射空间，只要哈希函数映射得比较均匀松散，一般应用是很难出现碰撞的。但是，问题是一个 40 亿长度的数组，内存是放不下的。所以，这个散列值是不能直接拿来用的。用之前还要先做对数组的长度取模运算，得到的余数才能用来要存放的位置也就是对应的数组下标。
+To distribute keys efficiently, `HashMap` maps an integer hash code to a bucket index. Rather than allocating a table for the entire `int` hash space, it uses a smaller array.
 
-**这个算法应该如何设计呢？**
+When the table length `n` is a power of two, the bucket index can be calculated as `hash & (n - 1)`. For a nonnegative hash, this is equivalent to `hash % n`, but masking also yields a valid index for negative signed hash values.
 
-我们首先可能会想到采用 % 取余的操作来实现。对于非负的 `hash`，当 `length` 是 2 的幂次方时，`hash % length` 等价于 `hash & (length - 1)`。`HashMap` 使用后者计算数组下标。
+**Why use this design?**
 
-除了上面所说的位运算比取余效率高之外，我觉得更重要的一个原因是：**长度是 2 的幂次方，可以让 `HashMap` 在扩容的时候更均匀**。例如:
+- It makes indexing a simple bit mask.
+- Doubling the table's capacity introduces exactly one new index bit, allowing existing bucket chains to be split efficiently.
+- Under a good hash distribution, roughly half of the entries in an old bucket stay at the same index and half move to that index plus the old capacity.
 
-- length = 8 时，length - 1 = 7 的二进制位 `0111`
-- length = 16 时，length - 1 = 15 的二进制位 `1111`
+For example, with a table of length 8 the mask is binary `0111`. When it doubles to 16, the mask becomes `1111`. Entries are redistributed based on the newly significant fourth bit.
 
-这时候原本存在 `HashMap` 中的元素计算新的数组位置时 `hash&(length-1)`，取决 hash 的第四个二进制位（从右数），会出现两种情况：
-
-1. 第四个二进制位为 0，数组位置不变，也就是说当前元素在新数组和旧数组的位置相同。
-2. 第四个二进制位为 1，数组位置在新数组扩容之后的那一部分。
-
-这里列举一个例子：
+Example:
 
 ```plain
-假设有一个元素的哈希值为 10101100
+Assume an entry has binary hash 10101100
 
-旧数组元素位置计算：
+Old array index calculation: 
 hash        = 10101100
 length - 1  = 00000111
 & -----------------
 index       = 00000100  (4)
 
-新数组元素位置计算：
+New array index calculation: 
 hash        = 10101100
 length - 1  = 00001111
 & -----------------
 index       = 00001100  (12)
 
-看第四位（从右数）：
-1.高位为 0：位置不变。
-2.高位为 1：移动到新位置（原索引位置+原容量）。
+Examine the fourth bit from the right: 
+1. If the added bit is 0, the index stays the same.
+2. If it is 1, the new index is old index + old capacity.
 ```
 
-⚠️注意：这里列举的场景看的是第四个二进制位，更准确点来说看的是高位（从右数），例如 `length = 32` 时，`length - 1 = 31`，二进制为 `11111`，这里看的就是第五个二进制位。
+The same idea works for larger tables. At capacity 32, the new bit introduced by doubling from 16 is the fifth bit from the right.
 
-也就是说扩容之后，在旧数组元素 hash 值比较均匀（至于 hash 值均不均匀，取决于前面讲的对象的 `hashcode()` 方法和扰动函数）的情况下，新数组元素也会被分配的比较均匀，最好的情况是会有一半在新数组的前半部分，一半在新数组后半部分。
+A resize therefore needs to examine only the added capacity bit: if it is zero, an entry stays at its old index; if it is one, it moves to `oldIndex + oldCapacity`. This is efficient without recalculating bucket placement from scratch.
 
-这样也使得扩容机制变得简单和高效，扩容后只需检查哈希值高位的变化来决定元素的新位置，要么位置不变（高位为 0），要么就是移动到新位置（高位为 1，原索引位置+原容量）。
+In summary, power-of-two capacity helps with fast indexing and efficient redistribution. Evenly distributed hashes still depend on the key's `hashCode()` and the spreading function.
 
-最后，简单总结一下 `HashMap` 的长度是 2 的幂次方的原因：
+### ⭐️ Why could concurrent HashMap resizing cause an infinite loop?
 
-1. 位运算效率更高：位运算(&)比取余运算(%)更高效。对于非负的 `hash`，当长度为 2 的幂次方时，`hash % length` 等价于 `hash & (length - 1)`。
-2. 可以更好地保证哈希值的均匀分布：扩容之后，在旧数组元素 hash 值比较均匀的情况下，新数组元素也会被分配的比较均匀，最好的情况是会有一半在新数组的前半部分，一半在新数组后半部分。
-3. 扩容机制变得简单和高效：扩容后只需检查哈希值高位的变化来决定元素的新位置，要么位置不变（高位为 0），要么就是移动到新位置（高位为 1，原索引位置+原容量）。
+In JDK 7 and earlier, concurrent resizing of the same `HashMap` could corrupt linked collision chains. When two writers rearranged nodes without synchronization, a cycle could form, causing a later traversal to loop indefinitely.
 
-### ⭐️ HashMap 多线程操作导致死循环问题
+JDK 8 changed how entries are transferred during resizing, removing the specific chain-reversal mechanism behind the classic cycle bug. This **does not make HashMap thread-safe**: concurrent writes can still lose updates, observe inconsistent state, or otherwise violate the map's contract.
 
-JDK1.7 及之前版本的 `HashMap` 在多线程环境下扩容操作可能存在死循环问题，这是由于当一个桶位中有多个元素需要进行扩容时，多个线程同时对链表进行操作，头插法可能会导致链表中的节点指向错误的位置，从而形成一个环形链表，进而使得查询元素的操作陷入死循环无法结束。
+For a deeper historical explanation, see [Java HashMap's infinite loop](https://coolshell.cn/articles/9606.html).
 
-为了解决这个问题，JDK1.8 版本的 HashMap 采用了尾插法而不是头插法来避免链表倒置，使得插入的节点永远都是放在链表的末尾，避免了链表中的环形结构。但是还是不建议在多线程下使用 `HashMap`，因为多线程下使用 `HashMap` 还是会存在数据覆盖的问题。并发环境下，推荐使用 `ConcurrentHashMap`。
+### ⭐️ Why is HashMap not thread-safe?
 
-一般面试中这样介绍就差不多，不需要记各种细节，个人觉得也没必要记。如果想要详细了解 `HashMap` 扩容导致死循环问题，可以看看耗子叔的这篇文章：[Java HashMap 的死循环](https://coolshell.cn/articles/9606.html)。
+Multiple threads writing to an ordinary `HashMap` without synchronization may cause lost updates and inconsistent state. The historical JDK 7 concurrent-resize cycle is one notorious example, but data races also exist in JDK 8 and later.
 
-### ⭐️ HashMap 为什么线程不安全？
+Consider two threads inserting keys that map to the same bucket:
 
-`HashMap` 不是线程安全的。在多线程环境下对 `HashMap` 进行并发写操作，可能会导致两种主要问题：
+1. Thread A checks the bucket but pauses before publishing its new entry.
+2. Thread B inserts an entry into that bucket.
+3. Thread A resumes using the stale state and may overwrite or lose Thread B's update.
 
-1. **数据丢失**：并发 `put` 操作可能导致一个线程的写入被另一个线程覆盖。
-2. **无限循环**：在 JDK 7 及以前的版本中，并发扩容时，由于头插法可能导致链表形成环，从而在 `get` 操作时引发无限循环，CPU 飙升至 100%。
-
-数据丢失这个在 JDK1.7 和 JDK 1.8 中都存在，这里以 JDK 1.8 为例进行介绍。
-
-JDK 1.8 后，在 `HashMap` 中，多个键值对可能会被分配到同一个桶（bucket），并以链表或红黑树的形式存储。多个线程对 `HashMap` 的 `put` 操作会导致线程不安全，具体来说会有数据覆盖的风险。
-
-举个例子：
-
-- 两个线程 1,2 同时进行 put 操作，并且发生了哈希冲突（hash 函数计算出的插入下标是相同的）。
-- 不同的线程可能在不同的时间片获得 CPU 执行的机会，当前线程 1 执行完哈希冲突判断后，由于时间片耗尽挂起。线程 2 先完成了插入操作。
-- 随后，线程 1 获得时间片，由于之前已经进行过 hash 碰撞的判断，所以此时会直接进行插入，这就导致线程 2 插入的数据被线程 1 覆盖了。
+The exact interleaving depends on the implementation. The important point is that individual `HashMap` operations provide no general concurrency guarantee.
 
 ```java
 public V put(K key, V value) {
