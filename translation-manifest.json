@@ -88,11 +88,14 @@
     ],
     "remaining": []
   },
-  "note": "Translated means an English draft exists, not that all linked content is English. Every file still requires human technical review and a successful VuePress build before merging.",
+  "note": "Translation is incremental. Eight tracked Markdown files have English drafts, including the homepage, five Java landing pages and two full technical articles. Many other documents remain in Chinese; no translation is considered reviewed or production-ready until the build and manual checks pass.",
   "validation": {
-    "markdownStructure": "manual comparison for completed technical articles",
-    "vuepressBuild": "not-run",
-    "internalLinks": "not-run",
+    "markdownStructure": "source/translation code-fence parity verified for the two translated full articles",
+    "originalLinks": "all source Markdown link destinations preserved across seven translated Java pages",
+    "chineseProse": "no Chinese characters found in the eight tracked translated pages",
+    "automatedChecks": "scripts/validate-translations.mjs and .github/workflows/english-translation-ci.yml added",
+    "vuepressBuild": "CI configured; no successful build observed yet",
+    "internalLinkResolution": "awaiting VuePress build",
     "technicalReview": "pending"
   }
 }
