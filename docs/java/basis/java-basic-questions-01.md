@@ -1107,15 +1107,13 @@ public class Example {
 }
 ```
 
-### ⭐️ 静态方法和实例方法有何不同？
+### ⭐️ What is the difference between static methods and instance methods?
 
-**1、调用方式**
+**1. How they are called**
 
-在外部调用静态方法时，可以使用 `类名.方法名` 的方式，也可以使用 `对象.方法名` 的方式，而实例方法只有后面这种方式。也就是说，**调用静态方法可以无需创建对象**。
+Call a static method using its class name, for example `ClassName.methodName()`. Java also permits calling a static method through an object expression, but that form is discouraged because it suggests that the method belongs to the object.
 
-不过，需要注意的是一般不建议使用 `对象.方法名` 的方式来调用静态方法。这种方式非常容易造成混淆，静态方法不属于类的某个对象而是属于这个类。
-
-因此，一般建议使用 `类名.方法名` 的方式来调用静态方法。
+Instance methods require an object reference or an implicit `this` inside an instance context. Static methods do not require an instance of their declaring class.
 
 ```java
 public class Person {
@@ -1128,81 +1126,77 @@ public class Person {
     }
     public static void main(String[] args) {
         Person person = new Person();
-        // 调用实例方法
+        // Call instance method
         person.method();
-        // 调用静态方法
+        // Call static method
         Person.staicMethod()
     }
 }
 ```
 
-**2、访问类成员是否存在限制**
+**2. What members they can access**
 
-静态方法在访问本类的成员时，只允许访问静态成员（即静态成员变量和静态方法），不允许访问实例成员（即实例成员变量和实例方法），而实例方法不存在这个限制。
+A static method can directly access static fields and methods of its declaring class, but not instance fields or methods without an object reference. An instance method can access both static and instance members, subject to access restrictions.
 
-### ⭐️ 重载和重写有什么区别？
+### ⭐️ How do overloading and overriding differ?
 
-> 重载就是同样的一个方法能够根据输入数据的不同，做出不同的处理
->
-> 重写就是当子类继承自父类的相同方法，输入数据一样，但要做出有别于父类的响应时，你就要覆盖父类方法
+- **Overloading** means declaring multiple methods with the same name but different parameter lists so callers can supply different arguments.
+- **Overriding** means a subclass provides a new implementation for an inherited instance method, preserving a compatible method contract.
 
-#### 重载
+#### Overloading
 
-发生在同一个类中（或者父类和子类之间），方法名必须相同，参数类型不同、个数不同、顺序不同，方法返回值和访问修饰符可以不同。
+Overloaded methods may have the same name but must differ by number, order, or types of parameters. Return types and access modifiers **alone do not distinguish overloads**.
 
-《Java 核心技术》这本书是这样介绍重载的：
+*Core Java* illustrates the concept using the `StringBuilder` constructors:
 
-> 如果多个方法(比如 `StringBuilder` 的构造方法)有相同的名字、不同的参数， 便产生了重载。
->
 > ```java
 > StringBuilder sb = new StringBuilder();
 > StringBuilder sb2 = new StringBuilder("HelloWorld");
 > ```
 >
-> 编译器必须挑选出具体执行哪个方法，它通过用各个方法给出的参数类型与特定方法调用所使用的值类型进行匹配来挑选出相应的方法。 如果编译器找不到匹配的参数， 就会产生编译时错误， 因为根本不存在匹配， 或者没有一个比其他的更好(这个过程被称为重载解析(overloading resolution))。
->
-> Java 允许重载任何方法， 而不只是构造器方法。
+> The compiler chooses the applicable method based on the provided arguments. If no overload matches—or more than one is applicable without a most-specific choice—compilation fails. This is called *overload resolution*.
 
-综上：重载就是同一个类中多个同名方法根据不同的传参来执行不同的逻辑处理。
+Any eligible method can be overloaded, not only constructors.
 
-#### 重写
+#### Overriding
 
-重写是子类实例方法与父类可访问实例方法之间的声明关系，由编译器按规则检查；运行期发生的是对重写方法的动态分派。
+An override is a compile-time-checked relationship between corresponding superclass and subclass instance methods. **Dynamic dispatch** then determines which overridden implementation executes at runtime.
 
-1. 方法名、参数列表必须相同，子类方法返回值类型应比父类方法返回值类型更小或相等，抛出的异常范围小于等于父类，访问修饰符范围大于等于父类。
-2. 如果父类方法访问修饰符为 `private/final/static` 则子类就不能重写该方法，但是被 `static` 修饰的方法能够被再次声明。
-3. 构造方法无法被重写
+1. The method name and parameter signature must be compatible. The return type must match or be covariant; checked exceptions must not be broader than permitted by the overridden method.
+2. The override may not reduce accessibility. Private methods are not inherited for overriding; final methods cannot be overridden; static methods are **hidden**, not overridden.
+3. Constructors are not overridden.
 
-#### 总结
+#### Summary
 
-综上：**重写就是子类对父类方法的重新改造，外部样子不能改变，内部逻辑可以改变。**
+Overriding preserves the external method contract while changing the implementation.
 
-| 区别点         | 重载 (Overloading)                                                                   | 重写 (Overriding)                                                                            |
-| -------------- | ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| **发生范围**   | 同一个类中。                                                                         | 父类与子类之间（存在继承关系）。                                                             |
-| **方法签名**   | 方法名**必须相同**，但**参数列表必须不同**（参数的类型、个数或顺序至少有一项不同）。 | 方法名、参数列表**必须完全相同**。                                                           |
-| **返回类型**   | 与返回值类型**无关**，可以任意修改。                                                 | 子类方法的返回类型必须与父类方法的返回类型**相同**，或者是其**子类**。                       |
-| **访问修饰符** | 与访问修饰符**无关**，可以任意修改。                                                 | 子类方法的访问权限**不能低于**父类方法的访问权限。（public > protected > default > private） |
-| **绑定时期**   | 编译时绑定或称静态绑定                                                               | 运行时绑定 (Run-time Binding) 或称动态绑定                                                   |
+| Property | Overloading | Overriding |
+| --- | --- | --- |
+| Scope | Same class or visible methods through inheritance | Parent–child instance-method relationship |
+| Method name | Same | Same |
+| Parameters | Must differ | Compatible signature required |
+| Return type | Cannot be the only distinguishing factor | Same, or a covariant reference return type |
+| Access | May vary under the usual accessibility rules | Cannot be more restrictive |
+| Binding | Compile-time overload selection | Runtime virtual dispatch |
 
-**方法的重写要遵循“两同两小一大”**（以下内容摘录自《疯狂 Java 讲义》，[issue#892](https://github.com/Snailclimb/JavaGuide/issues/892)）：
+A common reminder for overriding is **"two same, two narrower, one wider"** (see [issue #892](https://github.com/Snailclimb/JavaGuide/issues/892)):
 
-- “两同”即方法名相同、形参列表相同；
-- “两小”指的是子类方法返回值类型应比父类方法返回值类型更小或相等，子类方法声明抛出的异常类应比父类方法声明抛出的异常类更小或相等；
-- “一大”指的是子类方法的访问权限应比父类方法的访问权限更大或相等。
+- Same method name and matching parameter signature.
+- Same or narrower return type and permitted checked-exception declarations.
+- Same or wider access level.
 
-⭐️ 关于 **重写的返回值类型** 这里需要额外多说明一下，上面的表述不太清晰准确：如果方法的返回类型是 void 和基本数据类型，则返回值重写时不可修改。但是如果方法的返回值是引用类型，重写时是可以返回该引用类型的子类的。
+**Nuance:** `void` and primitive return types cannot change when overriding. Covariant returns are possible only for reference types, for which a subclass may return a subtype of the superclass method's declared return type.
 
 ```java
 public class Hero {
     public String name() {
-        return "超级英雄";
+        return "Superhero";
     }
 }
 public class SuperMan extends Hero{
     @Override
     public String name() {
-        return "超人";
+        return "Superman";
     }
     public Hero hero() {
         return new Hero();
@@ -1212,7 +1206,7 @@ public class SuperMan extends Hero{
 public class SuperSuperMan extends SuperMan {
     @Override
     public String name() {
-        return "超级超级英雄";
+        return "Super-duper hero";
     }
 
     @Override
@@ -1222,9 +1216,11 @@ public class SuperSuperMan extends SuperMan {
 }
 ```
 
-### 什么是可变长参数？
+### What are variable-length arguments (varargs)?
 
-从 Java5 开始，Java 支持定义可变长参数，所谓可变长参数就是允许在调用方法时传入不定长度的参数。就比如下面这个方法就可以接受 0 个或者多个参数。
+Java 5 introduced varargs, which permit callers to pass zero or more values for a parameter declared using `...`.
+
+For example, the following method accepts any number of values:
 
 ```java
 public static void method1(String... args) {
@@ -1232,7 +1228,7 @@ public static void method1(String... args) {
 }
 ```
 
-另外，可变参数只能作为函数的最后一个参数，但其前面可以有也可以没有任何其他参数。
+A varargs parameter must be the **last** formal parameter. Other parameters may precede it.
 
 ```java
 public static void method2(String arg1, String... args) {
@@ -1240,17 +1236,15 @@ public static void method2(String arg1, String... args) {
 }
 ```
 
-**遇到方法重载的情况怎么办呢？会优先匹配固定参数还是可变参数的方法呢？**
+**What if fixed-arity and varargs overloads both match a call?**
 
-答案是会优先匹配固定参数的方法，因为固定参数的方法匹配度更高。
-
-我们通过下面这个例子来证明一下。
+Java's overload-resolution rules prefer applicable fixed-arity methods before considering variable-arity applicability. The following example demonstrates this behavior:
 
 ```java
 /**
- * 微信搜 JavaGuide 回复"面试突击"即可免费领取个人原创的 Java 面试手册
+ * Find JavaGuide on WeChat to request the original author's Java interview handbook
  *
- * @author Guide哥
+ * @author Guide
  * @date 2021/12/13 16:52
  **/
 public class VariableLengthArgument {
@@ -1272,7 +1266,7 @@ public class VariableLengthArgument {
 }
 ```
 
-输出：
+Output:
 
 ```plain
 ab
@@ -1282,7 +1276,7 @@ c
 d
 ```
 
-另外，Java 的可变参数编译后实际会被转换成一个数组，我们看编译后生成的 `class` 文件就可以看出来了。
+At the bytecode level, a varargs parameter is represented by an array. The compiled class file makes this visible.
 
 ```java
 public class VariableLengthArgument {
@@ -1301,11 +1295,11 @@ public class VariableLengthArgument {
 }
 ```
 
-## 参考
+## References
 
-- What is the difference between JDK and JRE?：<https://stackoverflow.com/questions/1906445/what-is-the-difference-between-jdk-and-jre>
-- Oracle vs OpenJDK：<https://www.educba.com/oracle-vs-openjdk/>
-- Differences between Oracle JDK and OpenJDK：<https://stackoverflow.com/questions/22358071/differences-between-oracle-jdk-and-openjdk>
-- 彻底弄懂 Java 的移位操作符：<https://juejin.cn/post/6844904025880526861>
+- [JDK vs. JRE](https://stackoverflow.com/questions/1906445/what-is-the-difference-between-jdk-and-jre)
+- [Oracle JDK vs. OpenJDK](https://www.educba.com/oracle-vs-openjdk/)
+- [Differences between Oracle JDK and OpenJDK](https://stackoverflow.com/questions/22358071/differences-between-oracle-jdk-and-openjdk)
+- [Understanding Java shift operators (Chinese)](https://juejin.cn/post/6844904025880526861)
 
 <!-- @include: @article-footer.snippet.md -->
