@@ -40,17 +40,17 @@ Java 7 中 `ConcurrentHashMap` 的存储结构如上图，`ConcurrentHashMap` �
 
 ```java
     /**
-     * 默认初始化容量
+     * Default initial capacity
      */
     static final int DEFAULT_INITIAL_CAPACITY = 16;
 
     /**
-     * 默认负载因子
+     * Default load factor
      */
     static final float DEFAULT_LOAD_FACTOR = 0.75f;
 
     /**
-     * 默认并发级别
+     * Default concurrency level
      */
     static final int DEFAULT_CONCURRENCY_LEVEL = 16;
 ```
@@ -60,38 +60,38 @@ Java 7 中 `ConcurrentHashMap` 的存储结构如上图，`ConcurrentHashMap` �
 ```java
 @SuppressWarnings("unchecked")
 public ConcurrentHashMap(int initialCapacity,float loadFactor, int concurrencyLevel) {
-    // 参数校验
+    // Validate arguments
     if (!(loadFactor > 0) || initialCapacity < 0 || concurrencyLevel <= 0)
         throw new IllegalArgumentException();
-    // 校验并发级别大小，大于 1<<16，重置为 65536
+    // Cap concurrencyLevel at 65536
     if (concurrencyLevel > MAX_SEGMENTS)
         concurrencyLevel = MAX_SEGMENTS;
     // Find power-of-two sizes best matching arguments
-    // 2的多少次方
+    // Determine the exponent for the power-of-two segment count
     int sshift = 0;
     int ssize = 1;
-    // 这个循环可以找到 concurrencyLevel 之上最近的 2的次方值
+    // Find the next power of two no less than concurrencyLevel
     while (ssize < concurrencyLevel) {
         ++sshift;
         ssize <<= 1;
     }
-    // 记录段偏移量
+    // Save segment bit shift
     this.segmentShift = 32 - sshift;
-    // 记录段掩码
+    // Save segment bit mask
     this.segmentMask = ssize - 1;
-    // 设置容量
+    // Determine per-segment capacity
     if (initialCapacity > MAXIMUM_CAPACITY)
         initialCapacity = MAXIMUM_CAPACITY;
-    // c = 容量 / ssize ，默认 16 / 16 = 1，这里是计算每个 Segment 中的类似于 HashMap 的容量
+    // Initial capacity divided among segments; normally 16 / 16 = 1
     int c = initialCapacity / ssize;
     if (c * ssize < initialCapacity)
         ++c;
     int cap = MIN_SEGMENT_TABLE_CAPACITY;
-    //Segment 中的类似于 HashMap 的容量至少是2或者2的倍数
+    // Each Segment needs at least two bucket slots, rounded to a power of two
     while (cap < c)
         cap <<= 1;
     // create segments and segments[0]
-    // 创建 Segment 数组，设置 segments[0]
+    // Allocate the Segment array and initialize its first element
     Segment<K,V> s0 = new Segment<K,V>(loadFactor, (int)(cap * loadFactor),
                          (HashEntry<K,V>[])new HashEntry[cap]);
     Segment<K,V>[] ss = (Segment<K,V>[])new Segment[ssize];
@@ -132,12 +132,12 @@ public V put(K key, V value) {
     if (value == null)
         throw new NullPointerException();
     int hash = hash(key);
-    // hash 值无符号右移 28位（初始化时获得），然后与 segmentMask=15 做与运算
-    // 其实也就是把高4位与segmentMask（1111）做与运算
+    // Shift the spread hash 28 bits right and mask with segmentMask
+    // This selects the high four bits against the mask 1111
     int j = (hash >>> segmentShift) & segmentMask;
     if ((s = (Segment<K,V>)UNSAFE.getObject          // nonvolatile; recheck
          (segments, (j << SSHIFT) + SBASE)) == null) //  in ensureSegment
-        // 如果查找到的 Segment 为空，初始化
+        // Initialize a segment if the selected slot is null
         s = ensureSegment(j);
     return s.put(key, hash, value, false);
 }
@@ -154,24 +154,24 @@ private Segment<K,V> ensureSegment(int k) {
     final Segment<K,V>[] ss = this.segments;
     long u = (k << SSHIFT) + SBASE; // raw offset
     Segment<K,V> seg;
-    // 判断 u 位置的 Segment 是否为null
+    // Check the target segment slot for null
     if ((seg = (Segment<K,V>)UNSAFE.getObjectVolatile(ss, u)) == null) {
         Segment<K,V> proto = ss[0]; // use segment 0 as prototype
-        // 获取0号 segment 里的 HashEntry<K,V> 初始化长度
+        // Read entry-array capacity from segment zero
         int cap = proto.table.length;
-        // 获取0号 segment 里的 hash 表里的扩容负载因子，所有的 segment 的 loadFactor 是相同的
+        // Read the shared load factor from segment zero
         float lf = proto.loadFactor;
-        // 计算扩容阀值
+        // Calculate the resize threshold
         int threshold = (int)(cap * lf);
-        // 创建一个 cap 容量的 HashEntry 数组
+        // Allocate a HashEntry array with the selected capacity
         HashEntry<K,V>[] tab = (HashEntry<K,V>[])new HashEntry[cap];
         if ((seg = (Segment<K,V>)UNSAFE.getObjectVolatile(ss, u)) == null) { // recheck
-            // 再次检查 u 位置的 Segment 是否为null，因为这时可能有其他线程进行了操作
+            // Check the slot again because another thread may have initialized it
             Segment<K,V> s = new Segment<K,V>(lf, threshold, tab);
-            // 自旋检查 u 位置的 Segment 是否为null
+            // Spin while the selected segment slot remains null
             while ((seg = (Segment<K,V>)UNSAFE.getObjectVolatile(ss, u))
                    == null) {
-                // 使用CAS 赋值，只会成功一次
+                // Publish the segment with CAS; only one thread succeeds
                 if (UNSAFE.compareAndSwapObject(ss, u, null, seg = s))
                     break;
             }
@@ -201,18 +201,18 @@ private Segment<K,V> ensureSegment(int k) {
 
 ```java
 final V put(K key, int hash, V value, boolean onlyIfAbsent) {
-    // 获取 ReentrantLock 独占锁，获取不到，scanAndLockForPut 获取。
+    // Acquire ReentrantLock or use scanAndLockForPut on contention
     HashEntry<K,V> node = tryLock() ? null : scanAndLockForPut(key, hash, value);
     V oldValue;
     try {
         HashEntry<K,V>[] tab = table;
-        // 计算要put的数据位置
+        // Compute the insertion bucket index
         int index = (tab.length - 1) & hash;
-        // CAS 获取 index 坐标的值
+        // Read the entry at the bucket index
         HashEntry<K,V> first = entryAt(tab, index);
         for (HashEntry<K,V> e = first;;) {
             if (e != null) {
-                // 检查是否 key 已经存在，如果存在，则遍历链表寻找位置，找到后替换 value
+                // Find an existing matching key, updating its value when present
                 K k;
                 if ((k = e.key) == key ||
                     (e.hash == hash && key.equals(k))) {
@@ -226,17 +226,17 @@ final V put(K key, int hash, V value, boolean onlyIfAbsent) {
                 e = e.next;
             }
             else {
-                // first 有值没说明 index 位置已经有值了，有冲突，链表头插法。
+                // Otherwise handle a collision by inserting at the head of the chain
                 if (node != null)
                     node.setNext(first);
                 else
                     node = new HashEntry<K,V>(hash, key, value, first);
                 int c = count + 1;
-                // 容量大于扩容阀值，小于最大容量，进行扩容
+                // Resize when the new count exceeds the threshold and capacity permits
                 if (c > threshold && tab.length < MAXIMUM_CAPACITY)
                     rehash(node);
                 else
-                    // index 位置赋值 node，node 可能是一个元素，也可能是一个链表的表头
+                    // Publish the new head node, which may point to a chain
                     setEntryAt(tab, index, node);
                 ++modCount;
                 count = c;
@@ -281,7 +281,7 @@ private HashEntry<K,V> scanAndLockForPut(K key, int hash, V value) {
     HashEntry<K,V> e = first;
     HashEntry<K,V> node = null;
     int retries = -1; // negative while locating node
-    // 自旋获取锁
+    // Spin while trying to acquire the lock
     while (!tryLock()) {
         HashEntry<K,V> f; // to recheck first below
         if (retries < 0) {
@@ -296,7 +296,7 @@ private HashEntry<K,V> scanAndLockForPut(K key, int hash, V value) {
                 e = e.next;
         }
         else if (++retries > MAX_SCAN_RETRIES) {
-            // 自旋达到指定次数后，阻塞等到只到获取到锁
+            // After enough attempts, block until the lock is acquired
             lock();
             break;
         }
@@ -318,32 +318,32 @@ private HashEntry<K,V> scanAndLockForPut(K key, int hash, V value) {
 ```java
 private void rehash(HashEntry<K,V> node) {
     HashEntry<K,V>[] oldTable = table;
-    // 老容量
+    // Old table capacity
     int oldCapacity = oldTable.length;
-    // 新容量，扩大两倍
+    // New capacity is twice the old capacity
     int newCapacity = oldCapacity << 1;
-    // 新的扩容阀值
+    // New resize threshold
     threshold = (int)(newCapacity * loadFactor);
-    // 创建新的数组
+    // Allocate the new table
     HashEntry<K,V>[] newTable = (HashEntry<K,V>[]) new HashEntry[newCapacity];
-    // 新的掩码，默认2扩容后是4，-1是3，二进制就是11。
+    // New index mask after doubling the capacity
     int sizeMask = newCapacity - 1;
     for (int i = 0; i < oldCapacity ; i++) {
-        // 遍历老数组
+        // Traverse the old table
         HashEntry<K,V> e = oldTable[i];
         if (e != null) {
             HashEntry<K,V> next = e.next;
-            // 计算新的位置，新的位置只可能是不变或者是老的位置+老的容量。
+            // Recompute destination: same index or old index plus old capacity
             int idx = e.hash & sizeMask;
             if (next == null)   //  Single node on list
-                // 如果当前位置还不是链表，只是一个元素，直接赋值
+                // Move a single-node bucket directly
                 newTable[idx] = e;
             else { // Reuse consecutive sequence at same slot
-                // 如果是链表了
+                // A linked collision chain requires repartitioning
                 HashEntry<K,V> lastRun = e;
                 int lastIdx = idx;
-                // 新的位置只可能是不变或者是老的位置+老的容量。
-                // 遍历结束后，lastRun 后面的元素位置都是相同的
+                // Each node's destination is either the old or shifted bucket
+                // The suffix after lastRun shares one destination
                 for (HashEntry<K,V> last = next; last != null; last = last.next) {
                     int k = last.hash & sizeMask;
                     if (k != lastIdx) {
@@ -351,11 +351,11 @@ private void rehash(HashEntry<K,V> node) {
                         lastRun = last;
                     }
                 }
-                // ，lastRun 后面的元素位置都是相同的，直接作为链表赋值到新位置。
+                // Reuse that suffix as a chain in its destination bucket
                 newTable[lastIdx] = lastRun;
                 // Clone remaining nodes
                 for (HashEntry<K,V> p = e; p != lastRun; p = p.next) {
-                    // 遍历剩余元素，头插法到指定 k 位置。
+                    // Copy remaining nodes with head insertion
                     V v = p.value;
                     int h = p.hash;
                     int k = h & sizeMask;
@@ -365,7 +365,7 @@ private void rehash(HashEntry<K,V> node) {
             }
         }
     }
-    // 头插法插入新的节点
+    // Insert a newly allocated node at the head
     int nodeIndex = node.hash & sizeMask; // add the new node
     node.setNext(newTable[nodeIndex]);
     newTable[nodeIndex] = node;
@@ -400,13 +400,13 @@ public V get(Object key) {
     HashEntry<K,V>[] tab;
     int h = hash(key);
     long u = (((h >>> segmentShift) & segmentMask) << SSHIFT) + SBASE;
-    // 计算得到 key 的存放位置
+    // Compute the key's bucket position
     if ((s = (Segment<K,V>)UNSAFE.getObjectVolatile(segments, u)) != null &&
         (tab = s.table) != null) {
         for (HashEntry<K,V> e = (HashEntry<K,V>) UNSAFE.getObjectVolatile
                  (tab, ((long)(((tab.length - 1) & h)) << TSHIFT) + TBASE);
              e != null; e = e.next) {
-            // 如果是链表，遍历查找到相同 key 的 value。
+            // Search the linked chain for the matching key and value
             K k;
             if ((k = e.key) == key || (e.hash == h && key.equals(k)))
                 return e.value;
