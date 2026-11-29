@@ -1,30 +1,32 @@
 ---
-title: ConcurrentHashMap 源码分析
-description: ConcurrentHashMap源码深入解析：对比JDK1.7分段锁Segment与JDK1.8 CAS+Synchronized实现，理解高并发Map的线程安全机制与性能优化。
+title: "ConcurrentHashMap Source Code Analysis: Java 7 Segments and Java 8 CAS"
+description: "Compare ConcurrentHashMap internals in Java 7 and Java 8: segmented locking, CAS, synchronized bins, resizing, and striped counters."
 category: Java
 tag:
-  - Java集合
+  - Java Collections
 head:
   - - meta
     - name: keywords
-      content: ConcurrentHashMap源码,线程安全Map,分段锁Segment,CAS操作,并发容器,JDK7与JDK8区别
+      content: "ConcurrentHashMap,Segment locks,CAS,Java 7,Java 8,thread-safe Map,CounterCell"
 ---
 
-> 本文来自末读代码投稿：<https://mp.weixin.qq.com/s/AHWzboztt53ZfFZmsSnMSw>，JavaGuide 对原文进行了大篇幅改进优化。
+> Originally contributed by Mo Du Dai Ma: <https://mp.weixin.qq.com/s/AHWzboztt53ZfFZmsSnMSw>. JavaGuide extensively revised and expanded the original article.
 
-上一篇文章介绍了 HashMap 源码，反响不错，也有很多同学发表了自己的观点，这次又来了，这次是 `ConcurrentHashMap` 了，作为线程安全的 HashMap，它的使用频率也是很高。那么它的存储结构和实现原理是怎么样的呢？
+Following the HashMap internals guide, this article examines the implementation of `ConcurrentHashMap`, a thread-safe map widely used in Java applications.
 
-## 1. ConcurrentHashMap 1.7
+## 1. ConcurrentHashMap in JDK 7
 
-### 1. 存储结构
+### 1. Storage structure
 
-![Java 7 ConcurrentHashMap 存储结构](https://oss.javaguide.cn/github/javaguide/java/collection/java7_concurrenthashmap.png)
+![Java 7 ConcurrentHashMap storage structure](https://oss.javaguide.cn/github/javaguide/java/collection/java7_concurrenthashmap.png)
 
-Java 7 中 `ConcurrentHashMap` 的存储结构如上图，`ConcurrentHashMap` 由很多个 `Segment` 组合，而每一个 `Segment` 是一个类似于 `HashMap` 的结构，所以每一个 `HashMap` 的内部可以进行扩容。但是 `Segment` 的个数一旦**初始化就不能改变**，默认 `Segment` 的个数是 16 个，因此默认最多可以有 16 个分段同时执行更新操作。
+In JDK 7, the map consists of several **`Segment` objects**. Each segment contains a small hash table and manages its own buckets, collisions, and resizing.
 
-### 2. 初始化
+The number of segments is fixed after initialization. By default there are 16 segments, so writes to different segments can progress concurrently while changes within one segment are serialized.
 
-通过 `ConcurrentHashMap` 的无参构造探寻 `ConcurrentHashMap` 的初始化流程。
+### 2. Initialization
+
+Begin with the no-argument constructor, which delegates to the parameterized constructor using default settings.
 
 ```java
     /**
@@ -36,7 +38,7 @@ Java 7 中 `ConcurrentHashMap` 的存储结构如上图，`ConcurrentHashMap` �
     }
 ```
 
-无参构造中调用了有参构造，传入了三个参数的默认值，他们的值是。
+The default arguments are:
 
 ```java
     /**
@@ -55,7 +57,7 @@ Java 7 中 `ConcurrentHashMap` 的存储结构如上图，`ConcurrentHashMap` �
     static final int DEFAULT_CONCURRENCY_LEVEL = 16;
 ```
 
-接着看下这个有参构造函数的内部实现逻辑。
+The parameterized constructor calculates the segment count, masks, and bucket capacities:
 
 ```java
 @SuppressWarnings("unchecked")
@@ -100,18 +102,18 @@ public ConcurrentHashMap(int initialCapacity,float loadFactor, int concurrencyLe
 }
 ```
 
-总结一下在 Java 7 中 ConcurrentHashMap 的初始化逻辑。
+JDK 7 initializes its segment structure as follows:
 
-1. 必要参数校验。
-2. 校验并发级别 `concurrencyLevel` 大小，如果大于最大值，重置为最大值。无参构造**默认值是 16.**
-3. 寻找并发级别 `concurrencyLevel` 之上最近的 **2 的幂次方**值，作为 `segments` 数组的长度，**默认是 16**。
-4. 记录 `segmentShift` 偏移量，这个值为 **32 - sshift**，在后面 Put 时计算位置时会用到，默认是 28。
-5. 记录 `segmentMask`，默认是 ssize - 1 = 16 -1 = 15.
-6. **初始化 `segments[0]`**，**默认大小为 2**，**负载因子 0.75**，**扩容阀值是 2\*0.75=1.5**，插入第二个值时才会进行扩容。
+1. Validate the requested settings.
+2. Limit `concurrencyLevel` to its maximum supported value (the default is 16).
+3. Choose a power-of-two segment-array length at least as large as the concurrency level (normally 16).
+4. Calculate `segmentShift = 32 - sshift` to extract high bits from the hash (normally 28).
+5. Calculate `segmentMask = ssize - 1` (normally 15).
+6. Initialize `segments[0]` using the default bucket-array capacity of 2 and load factor 0.75. Other segments can be created lazily using these settings.
 
-### 3. put
+### 3. put()
 
-接着上面的初始化参数继续查看 put 方法源码。
+An insertion selects the relevant segment and then delegates to its own `put()` method.
 
 ```java
 /**
@@ -181,23 +183,18 @@ private Segment<K,V> ensureSegment(int k) {
 }
 ```
 
-上面的源码分析了 `ConcurrentHashMap` 在 put 一个数据时的处理流程，下面梳理下具体流程。
+The flow is:
 
-1. 计算要 put 的 key 的位置，获取指定位置的 `Segment`。
+1. Calculate the key's hash and choose a segment.
+2. If the selected segment does not exist, initialize it:
+   1. Check the segment slot for `null`.
+   2. Read capacity and load-factor settings from `segments[0]` and allocate an entry array.
+   3. Recheck the slot because another thread might have initialized it.
+   4. Construct a new segment.
+   5. Use CAS to publish it only if the slot remains empty.
+3. Call `Segment.put()` to insert or replace the key-value mapping.
 
-2. 如果指定位置的 `Segment` 为空，则初始化这个 `Segment`.
-
-   **初始化 Segment 流程：**
-
-   1. 检查计算得到的位置的 `Segment` 是否为 null.
-   2. 为 null 继续初始化，使用 `Segment[0]` 的容量和负载因子创建一个 `HashEntry` 数组。
-   3. 再次检查计算得到的指定位置的 `Segment` 是否为 null.
-   4. 使用创建的 `HashEntry` 数组初始化这个 Segment.
-   5. 自旋判断计算得到的指定位置的 `Segment` 是否为 null，使用 CAS 在这个位置赋值为 `Segment`.
-
-3. `Segment.put` 插入 key,value 值。
-
-上面探究了获取 `Segment` 段和初始化 `Segment` 段的操作。最后一行的 `Segment` 的 put 方法还没有查看，继续分析。
+The following section focuses on `Segment.put()`.
 
 ```java
 final V put(K key, int hash, V value, boolean onlyIfAbsent) {
@@ -251,29 +248,14 @@ final V put(K key, int hash, V value, boolean onlyIfAbsent) {
 }
 ```
 
-由于 `Segment` 继承了 `ReentrantLock`，所以 `Segment` 内部可以很方便的获取锁，put 流程就用到了这个功能。
+Because `Segment` extends `ReentrantLock`, it can acquire an exclusive lock to coordinate writes.
 
-1. `tryLock()` 获取锁，获取不到使用 **`scanAndLockForPut`** 方法继续获取。
+1. Attempt `tryLock()`, using `scanAndLockForPut()` on contention.
+2. Compute the bucket index and find the head `HashEntry`.
+3. Search for a matching key. If found, replace its value. If no equal key exists, add a new entry at the head of the chain and resize when necessary.
+4. Return the previous mapping value if replaced, or `null` if newly inserted.
 
-2. 计算 put 的数据要放入的 index 位置，然后获取这个位置上的 `HashEntry`。
-
-3. 遍历 put 新元素，为什么要遍历？因为这里获取的 `HashEntry` 可能是一个空元素，也可能是链表已存在，所以要区别对待。
-
-   如果这个位置上的 **`HashEntry` 不存在**：
-
-   1. 如果当前容量大于扩容阀值，小于最大容量，**进行扩容**。
-   2. 直接头插法插入。
-
-   如果这个位置上的 **`HashEntry` 存在**：
-
-   1. 判断链表当前元素 key 和 hash 值是否和要 put 的 key 和 hash 值一致。一致则替换值
-   2. 不一致，获取链表下一个节点，直到发现相同进行值替换，或者链表表里完毕没有相同的。
-      1. 如果当前容量大于扩容阀值，小于最大容量，**进行扩容**。
-      2. 直接链表头插法插入。
-
-4. 如果要插入的位置之前已经存在，替换后返回旧值，否则返回 null.
-
-这里面的第一步中的 `scanAndLockForPut` 操作这里没有介绍，这个方法做的操作就是不断的自旋 `tryLock()` 获取锁。当自旋次数大于指定次数时，使用 `lock()` 阻塞获取锁。在自旋时顺表获取下 hash 位置的 `HashEntry`。
+`scanAndLockForPut()` performs limited spinning while attempting the lock, then blocks when retries exceed its threshold. It can also prepare a candidate entry.
 
 ```java
 private HashEntry<K,V> scanAndLockForPut(K key, int hash, V value) {
@@ -311,9 +293,11 @@ private HashEntry<K,V> scanAndLockForPut(K key, int hash, V value) {
 
 ```
 
-### 4. 扩容 rehash
+### 4. Resizing (rehash)
 
-`ConcurrentHashMap` 的扩容只会扩容到原来的两倍。老数组里的数据移动到新的数组时，位置要么不变，要么变为 `index+ oldSize`，参数里的 node 会在扩容之后使用链表**头插法**插入到指定位置。
+A JDK 7 segment normally doubles its bucket-array capacity when resizing. A key's new bucket index is either its old index or that index plus the old capacity.
+
+During transfer, the algorithm can reuse an unchanged suffix of a collision chain and copy earlier entries into newly constructed chains.
 
 ```java
 private void rehash(HashEntry<K,V> node) {
@@ -373,26 +357,23 @@ private void rehash(HashEntry<K,V> node) {
 }
 ```
 
-有些同学可能会对最后的两个 for 循环有疑惑，这里第一个 for 是为了寻找这样一个节点，这个节点后面的所有 next 节点的新位置都是相同的。然后把这个作为一个链表赋值到新位置。第二个 for 循环是为了把剩余的元素通过头插法插入到指定位置链表。~~这样实现的原因可能是基于概率统计，有深入研究的同学可以发表下意见。~~
+The two main loops serve different purposes:
 
-内部第二个 `for` 循环中使用了 `new HashEntry<K,V>(h, p.key, v, n)` 创建了一个新的 `HashEntry`，而不是复用之前的，是因为如果复用之前的，那么会导致正在遍历（如正在执行 `get` 方法）的线程由于指针的修改无法遍历下去。正如注释中所说的：
+1. The first finds `lastRun`, a node from which all following nodes map to the same destination bucket. This tail of the chain may be reused.
+2. The second copies the remaining nodes, often using head insertion in their destination buckets.
 
-> 当它们不再被可能正在并发遍历表的任何读取线程引用时，被替换的节点将被垃圾回收。
->
-> The nodes they replace will be garbage collectable as soon as they are no longer referenced by any reader thread that may be in the midst of concurrently traversing table
+**Why copy instead of relinking everything?** A concurrent reader might still be traversing the old table. Changing existing nodes' links could disrupt that reader. Copied nodes allow the original structure to remain valid until readers finish.
 
-为什么需要再使用一个 `for` 循环找到 `lastRun`，其实是为了减少对象创建的次数，正如注解中所说的：
+The implementation's comments note that most nodes can typically be reused under the default load factor when a table doubles.
 
-> 从统计上看，在默认的阈值下，当表容量加倍时，只有大约六分之一的节点需要被克隆。
->
-> Statistically, at the default threshold, only about one-sixth of them need cloning when a table doubles.
+### 5. get()
 
-### 5. get
+A lookup takes two main steps:
 
-到这里就很简单了，get 方法只需要两步即可。
+1. Calculate the key hash and locate its segment and bucket.
+2. Traverse the collision chain until an equal key is found or the chain ends.
 
-1. 计算得到 key 的存放位置。
-2. 遍历指定位置查找相同 key 的 value 值。
+Read operations use memory-visibility mechanisms rather than requiring the same segment lock that protects writes.
 
 ```java
 public V get(Object key) {
