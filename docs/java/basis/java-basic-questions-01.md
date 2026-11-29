@@ -979,86 +979,86 @@ public class VariableExample {
 
 ```
 
-### 静态变量有什么作用？
+### What are static variables used for?
 
-静态变量也就是被 `static` 关键字修饰的变量。它可以被类的所有实例共享，无论一个类创建了多少个对象，它们都共享同一份静态变量。也就是说，静态变量只会被分配一次内存，即使创建多个对象，这样可以节省内存。
+A `static` variable belongs to a class, rather than to each individual instance. All instances of that class share the same field. Creating a new object does not allocate a new copy of the static field.
 
 ![](https://oss.javaguide.cn/github/javaguide/java/basis/java-basis-variables-static-variable.png)
 
-静态变量是通过类名来访问的，例如 `StaticVariableExample.staticVar`（如果被 `private` 关键字修饰就无法这样访问了）。
+Prefer accessing a static field through the class name (such as `StaticVariableExample.staticVar`), as long as access control allows it. Code in an unrelated class cannot directly access a `private` field.
 
 ```java
 public class StaticVariableExample {
-    // 静态变量
+    // Static field
     public static int staticVar = 0;
 }
 ```
 
-通常情况下，静态变量会被 `final` 关键字修饰成为常量。
+A static field may also be declared `final` to prevent reassignment after initialization. Not every `static final` field is a compile-time constant.
 
 ```java
 public class ConstantVariableExample {
-    // 常量
+    // Constant
     public static final int constantVar = 0;
 }
 ```
 
-### 字符型常量和字符串常量的区别？
+### How do character and string literals differ?
 
-- **形式** : 字符常量是单引号引起的一个字符，字符串常量是双引号引起的 0 个或若干个字符。
-- **含义** : 字符常量是一个 `char` 值，表示 UTF-16 代码单元，可以参与数值运算；字符串常量是对 `String` 对象的引用，不是语言层面暴露的内存地址。
-- **占用空间**：`char` 值是 16 位无符号整数。`String` 对象的内存占用属于 JVM 实现细节，不能通过字符串编码后的字节数直接得出。
+- **Syntax:** a character literal uses single quotes around one UTF-16 code unit; a string literal uses double quotes around zero or more characters.
+- **Meaning:** a `char` is a 16-bit unsigned integral value; a string literal denotes a reference to a `String` object, not a directly accessible memory address.
+- **Size:** `char` is exactly 16 bits wide. Actual `String` memory consumption depends on implementation and cannot be determined just from the encoded byte count.
 
-⚠️ 注意 `char` 在 Java 中占两个字节。
+**Note:** a Java `char` is two bytes (16 bits).
 
-字符型常量和字符串常量代码示例：
+Example:
 
 ```java
 public class StringExample {
-    // 字符型常量
+    // Character constant
     public static final char LETTER_A = 'A';
 
-    // 字符串常量
+    // String constant
     public static final String GREETING_MESSAGE = "Hello, world!";
     public static void main(String[] args) {
-        System.out.println("字符型常量占用的字节数为："+Character.BYTES);
-        System.out.println("字符串使用 UTF-8 编码后的字节数为："+GREETING_MESSAGE.getBytes(java.nio.charset.StandardCharsets.UTF_8).length);
+        System.out.println("Character width in bytes: "+Character.BYTES);
+        System.out.println("String UTF-8 encoded byte count: "+GREETING_MESSAGE.getBytes(java.nio.charset.StandardCharsets.UTF_8).length);
     }
 }
 ```
 
-输出：
+Output:
 
 ```plain
-字符型常量占用的字节数为：2
-字符串使用 UTF-8 编码后的字节数为：13
+Character width in bytes: 2
+String UTF-8 encoded byte count: 13
 ```
 
-## 方法
+## Methods
 
-### 什么是方法的返回值？方法有哪几种类型？
+### What is a return value, and what kinds of methods exist?
 
-**方法的返回值** 是指我们获取到的某个方法体中的代码执行后产生的结果！（前提是该方法可能产生结果）。返回值的作用是接收出结果，使得它可以用于其他的操作！
+A method's **return value** is a result provided to the caller for use in other expressions or statements.
 
-我们可以按照方法的返回值和参数类型将方法分为下面这几种：
+Depending on parameters and return values, methods fit four common categories:
 
-**1、无参数无返回值的方法**
+**1. No parameters and no return value**
 
 ```java
 public void f1() {
     //......
 }
-// 下面这个方法也没有返回值，虽然用到了 return
+// This method returns no value, even though it uses return
 public void f(int a) {
     if (...) {
-        // 表示结束方法的执行，下方的输出语句不会执行
+        // End method execution; the next print statement does not execute
         return;
     }
     System.out.println(a);
 }
 ```
 
-**2、有参数无返回值的方法**
+**2. Parameters but no return value**
 
 ```java
 public void f2(Parameter 1, ..., Parameter n) {
@@ -1066,7 +1066,7 @@ public void f2(Parameter 1, ..., Parameter n) {
 }
 ```
 
-**3、有返回值无参数的方法**
+**3. Return value but no parameters**
 
 ```java
 public int f3() {
@@ -1075,7 +1075,7 @@ public int f3() {
 }
 ```
 
-**4、有返回值有参数的方法**
+**4. Both parameters and a return value**
 
 ```java
 public int f4(int a, int b) {
@@ -1083,24 +1083,26 @@ public int f4(int a, int b) {
 }
 ```
 
-### 静态方法为什么不能调用非静态成员？
+### Why can't static methods directly call instance methods or fields?
 
-静态方法在静态上下文中执行，没有隐式的当前实例 `this`，因此不能直接访问实例成员。静态方法仍然可以通过一个显式的对象引用访问该对象的实例成员，这与类加载或成员是否已经“分配内存”无关。
+A static method executes without an implicit current instance (`this`). It cannot directly access instance members, but it can access them through an explicit object reference.
+
+This restriction is a language rule and has nothing to do with whether the instance members have already been allocated.
 
 ```java
 public class Example {
-    // 定义一个字符型常量
+    // Define a character constant
     public static final char LETTER_A = 'A';
 
-    // 定义一个字符串常量
+    // Define a string constant
     public static final String GREETING_MESSAGE = "Hello, world!";
 
     public static void main(String[] args) {
-        // 输出字符型常量的值
-        System.out.println("字符型常量的值为：" + LETTER_A);
+        // Print the character constant value
+        System.out.println("Character constant value: " + LETTER_A);
 
-        // 输出字符串常量的值
-        System.out.println("字符串常量的值为：" + GREETING_MESSAGE);
+        // Print the string constant value
+        System.out.println("String constant value: " + GREETING_MESSAGE);
     }
 }
 ```
