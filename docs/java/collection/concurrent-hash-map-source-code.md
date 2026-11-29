@@ -1,32 +1,32 @@
 ---
 title: "ConcurrentHashMap Source Code Analysis: Java 7 Segments and Java 8 CAS"
-description: "Compare ConcurrentHashMap internals in Java 7 and Java 8: segmented locking, CAS, synchronized bins, resizing, and striped counters."
+description: "ConcurrentHashMap internals in Java 7 and 8: segmented locks, CAS, synchronized buckets, resizing, lookups, and striped counters."
 category: Java
 tag:
   - Java Collections
 head:
   - - meta
     - name: keywords
-      content: "ConcurrentHashMap,Segment locks,CAS,Java 7,Java 8,thread-safe Map,CounterCell"
+      content: "ConcurrentHashMap source code,Segment,ReentrantLock,CAS,Java 7,Java 8,CounterCell,concurrent Map"
 ---
 
-> Originally contributed by Mo Du Dai Ma: <https://mp.weixin.qq.com/s/AHWzboztt53ZfFZmsSnMSw>. JavaGuide extensively revised and expanded the original article.
+> Original contribution by Mo Du Dai Ma: <https://mp.weixin.qq.com/s/AHWzboztt53ZfFZmsSnMSw>. JavaGuide substantially improved and expanded the original.
 
-Following the HashMap internals guide, this article examines the implementation of `ConcurrentHashMap`, a thread-safe map widely used in Java applications.
+This guide follows the HashMap source-code analysis and explains the thread-safe `ConcurrentHashMap` implementation, comparing its underlying structures and synchronization mechanisms across JDK versions.
 
 ## 1. ConcurrentHashMap in JDK 7
 
 ### 1. Storage structure
 
-![Java 7 ConcurrentHashMap storage structure](https://oss.javaguide.cn/github/javaguide/java/collection/java7_concurrenthashmap.png)
+![JDK 7 ConcurrentHashMap storage structure](https://oss.javaguide.cn/github/javaguide/java/collection/java7_concurrenthashmap.png)
 
-In JDK 7, the map consists of several **`Segment` objects**. Each segment contains a small hash table and manages its own buckets, collisions, and resizing.
+JDK 7 uses several **segments**. Each `Segment` contains buckets and linked chains much like a small hash table and can resize independently.
 
-The number of segments is fixed after initialization. By default there are 16 segments, so writes to different segments can progress concurrently while changes within one segment are serialized.
+The number of segments remains fixed after initialization. The default is 16 segments, allowing updates to different segments to proceed concurrently while writes within any one segment use its lock.
 
 ### 2. Initialization
 
-Begin with the no-argument constructor, which delegates to the parameterized constructor using default settings.
+The no-argument constructor delegates to another constructor with default configuration parameters:
 
 ```java
     /**
@@ -38,7 +38,7 @@ Begin with the no-argument constructor, which delegates to the parameterized con
     }
 ```
 
-The default arguments are:
+The constructor uses these three defaults:
 
 ```java
     /**
@@ -57,7 +57,7 @@ The default arguments are:
     static final int DEFAULT_CONCURRENCY_LEVEL = 16;
 ```
 
-The parameterized constructor calculates the segment count, masks, and bucket capacities:
+The parameterized constructor determines segment count, masks, and initial capacities:
 
 ```java
 @SuppressWarnings("unchecked")
@@ -102,18 +102,18 @@ public ConcurrentHashMap(int initialCapacity,float loadFactor, int concurrencyLe
 }
 ```
 
-JDK 7 initializes its segment structure as follows:
+The initialization process is:
 
-1. Validate the requested settings.
-2. Limit `concurrencyLevel` to its maximum supported value (the default is 16).
-3. Choose a power-of-two segment-array length at least as large as the concurrency level (normally 16).
-4. Calculate `segmentShift = 32 - sshift` to extract high bits from the hash (normally 28).
-5. Calculate `segmentMask = ssize - 1` (normally 15).
-6. Initialize `segments[0]` using the default bucket-array capacity of 2 and load factor 0.75. Other segments can be created lazily using these settings.
+1. Validate constructor arguments.
+2. Clamp the requested `concurrencyLevel` to the supported maximum; the default is 16.
+3. Find the smallest power of two at least as large as `concurrencyLevel` for the `segments` array. The default is 16.
+4. Compute `segmentShift = 32 - sshift` for extracting the segment index from the hash; its usual default is 28.
+5. Compute `segmentMask = ssize - 1`, normally 15.
+6. Initialize `segments[0]` with the default configuration: a bucket-array capacity of 2 and load factor 0.75. Other segments can be allocated when first used.
 
 ### 3. put()
 
-An insertion selects the relevant segment and then delegates to its own `put()` method.
+The insertion method locates the segment for the key, creates the segment if necessary, and delegates to the segment's insertion logic:
 
 ```java
 /**
@@ -183,18 +183,18 @@ private Segment<K,V> ensureSegment(int k) {
 }
 ```
 
-The flow is:
+The main steps are:
 
-1. Calculate the key's hash and choose a segment.
-2. If the selected segment does not exist, initialize it:
-   1. Check the segment slot for `null`.
-   2. Read capacity and load-factor settings from `segments[0]` and allocate an entry array.
-   3. Recheck the slot because another thread might have initialized it.
-   4. Construct a new segment.
-   5. Use CAS to publish it only if the slot remains empty.
-3. Call `Segment.put()` to insert or replace the key-value mapping.
+1. Compute the key's hash and select its segment.
+2. If that `Segment` has not been initialized:
+   1. Check that the selected slot is still null.
+   2. Allocate a `HashEntry` array using the capacity and load factor taken from `segments[0]`.
+   3. Recheck the slot, because another thread might have initialized it.
+   4. Construct a segment from the new array and settings.
+   5. Use CAS to publish it only if the target slot remains empty.
+3. Call `Segment.put()` to store or replace the mapping.
 
-The following section focuses on `Segment.put()`.
+Now consider the segment's own `put()` implementation.
 
 ```java
 final V put(K key, int hash, V value, boolean onlyIfAbsent) {
@@ -248,14 +248,14 @@ final V put(K key, int hash, V value, boolean onlyIfAbsent) {
 }
 ```
 
-Because `Segment` extends `ReentrantLock`, it can acquire an exclusive lock to coordinate writes.
+Because `Segment` extends `ReentrantLock`, it can use an exclusive lock to coordinate writes.
 
-1. Attempt `tryLock()`, using `scanAndLockForPut()` on contention.
-2. Compute the bucket index and find the head `HashEntry`.
-3. Search for a matching key. If found, replace its value. If no equal key exists, add a new entry at the head of the chain and resize when necessary.
-4. Return the previous mapping value if replaced, or `null` if newly inserted.
+1. Attempt `tryLock()`; on contention, `scanAndLockForPut()` attempts to acquire the lock.
+2. Calculate the destination bucket and read its first `HashEntry`.
+3. Search the collision chain for the key. If found, replace its value. Otherwise insert a new entry at the head and expand the bucket table if necessary.
+4. Return the previous value for an update, or `null` for a new entry.
 
-`scanAndLockForPut()` performs limited spinning while attempting the lock, then blocks when retries exceed its threshold. It can also prepare a candidate entry.
+`scanAndLockForPut()` spins for a bounded number of attempts and then uses blocking lock acquisition. The retry loop can also prepare a candidate entry.
 
 ```java
 private HashEntry<K,V> scanAndLockForPut(K key, int hash, V value) {
@@ -293,11 +293,11 @@ private HashEntry<K,V> scanAndLockForPut(K key, int hash, V value) {
 
 ```
 
-### 4. Resizing (rehash)
+### 4. Resizing with rehash()
 
-A JDK 7 segment normally doubles its bucket-array capacity when resizing. A key's new bucket index is either its old index or that index plus the old capacity.
+A segment normally doubles its table capacity when resizing. Based on the relevant hash bit, an old entry either stays in its old bucket or moves to `oldIndex + oldCapacity`.
 
-During transfer, the algorithm can reuse an unchanged suffix of a collision chain and copy earlier entries into newly constructed chains.
+The implementation reuses some existing entry chains and creates copied nodes for others, using head insertion for the newly built chains.
 
 ```java
 private void rehash(HashEntry<K,V> node) {
@@ -357,23 +357,23 @@ private void rehash(HashEntry<K,V> node) {
 }
 ```
 
-The two main loops serve different purposes:
+Two loops optimize the transfer:
 
-1. The first finds `lastRun`, a node from which all following nodes map to the same destination bucket. This tail of the chain may be reused.
-2. The second copies the remaining nodes, often using head insertion in their destination buckets.
+1. Find `lastRun`, the first node in a tail sequence that maps to one destination bucket. This suffix can be reused without copying every node.
+2. Copy earlier entries into their new buckets, inserting the new nodes at the head of the destination chains.
 
-**Why copy instead of relinking everything?** A concurrent reader might still be traversing the old table. Changing existing nodes' links could disrupt that reader. Copied nodes allow the original structure to remain valid until readers finish.
+Why are new nodes sometimes required? A concurrent reader may still be traversing the old buckets. Modifying the old links could corrupt that traversal. The old structure remains intact while readers finish, and unused objects can be reclaimed afterward.
 
-The implementation's comments note that most nodes can typically be reused under the default load factor when a table doubles.
+This technique often avoids cloning the majority of nodes for a resize with a typical load factor.
 
 ### 5. get()
 
-A lookup takes two main steps:
+A lookup generally:
 
-1. Calculate the key hash and locate its segment and bucket.
-2. Traverse the collision chain until an equal key is found or the chain ends.
+1. Computes the key hash and identifies the segment and bucket.
+2. Traverses the entries until the requested key is found or the chain ends.
 
-Read operations use memory-visibility mechanisms rather than requiring the same segment lock that protects writes.
+Reads rely on the collection's memory-visibility mechanisms rather than taking the same exclusive lock used by writers.
 
 ```java
 public V get(Object key) {
