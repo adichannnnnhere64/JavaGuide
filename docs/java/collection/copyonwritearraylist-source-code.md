@@ -1,53 +1,47 @@
 ---
-title: CopyOnWriteArrayList 源码分析
-description: CopyOnWriteArrayList源码深度解析：详解写时复制COW机制、适用读多写少场景、线程安全List实现、快照一致性保证及内存开销权衡。
+title: "CopyOnWriteArrayList Source Code Analysis"
+description: "Understand copy-on-write arrays, lock-free reads, synchronized writes, snapshot iteration, and performance trade-offs in Java CopyOnWriteArrayList."
 category: Java
 tag:
-  - Java集合
+  - Java Collections
 head:
   - - meta
     - name: keywords
-      content: CopyOnWriteArrayList源码,写时复制COW,线程安全List,读多写少,并发容器,快照一致性
+      content: "CopyOnWriteArrayList,copy on write,COW,concurrent collections,snapshot iterator,thread safe List"
 ---
 
-## CopyOnWriteArrayList 简介
+## Introduction to CopyOnWriteArrayList
 
-在 JDK1.5 之前，如果想要使用并发安全的 `List`，可以选择 `Vector` 或 `Collections.synchronizedList()` 返回的同步包装器。而 `Vector` 是一种老旧的集合，已经被淘汰。`Vector` 对于增删改查等方法基本都加了 `synchronized`，这种方式虽然能够保证同步，但这相当于对整个 `Vector` 加上了一把大锁，使得每个方法执行的时候都要去获得锁，导致性能非常低下。
+Before JDK 5, developers who needed a thread-safe `List` commonly used `Vector` or `Collections.synchronizedList()`. These classes are still usable, but their locking approach can limit concurrency when many threads perform simple reads.
 
-JDK1.5 引入了 `Java.util.concurrent`（JUC）包，其中提供了很多线程安全且并发性能良好的容器，其中唯一的线程安全 `List` 实现就是 `CopyOnWriteArrayList`。关于 `java.util.concurrent` 包下常见并发容器的总结，可以看我写的这篇文章：[Java 常见并发容器总结](https://javaguide.cn/java/concurrent/java-concurrent-collections.html)。
+JDK 5 introduced `java.util.concurrent`, which includes `CopyOnWriteArrayList` as a specialized thread-safe list implementation. Other synchronized list choices still exist. For an overview of concurrent containers, see [Java concurrent collections](https://javaguide.cn/java/concurrent/java-concurrent-collections.html).
 
-### CopyOnWriteArrayList 到底有什么厉害之处？
+### Why is CopyOnWriteArrayList useful?
 
-对于大部分业务场景来说，读取操作往往是远大于写入操作的。由于读取操作不会对原有数据进行修改，因此，对于每次读取都进行加锁其实是一种资源浪费。相比之下，我们应该允许多个线程同时访问 `List` 的内部数据，毕竟对于读取操作来说是安全的。
+In many workloads, reading shared data is far more common than modifying it. Synchronizing every read would create unnecessary contention when readers do not modify the underlying data.
 
-这种思路与 `ReentrantReadWriteLock` 读写锁的设计思想非常类似，即读读不互斥、读写互斥、写写互斥（只有读读不互斥）。`CopyOnWriteArrayList` 更进一步地实现了这一思想。为了将读操作性能发挥到极致，`CopyOnWriteArrayList` 中的读取操作是完全无需加锁的。更加厉害的是，写入操作也不会阻塞读取操作，只有写写才会互斥。这样一来，读操作的性能就可以大幅度提升。
+A `ReentrantReadWriteLock` allows concurrent readers while coordinating reads with writes. `CopyOnWriteArrayList` takes a different approach: reads do not acquire a lock, and writers never mutate an existing array used by readers. Only writers need to coordinate with other writers.
 
-`CopyOnWriteArrayList` 线程安全的核心在于其采用了 **写时复制（Copy-On-Write）** 的策略，从 `CopyOnWriteArrayList` 的名字就能看出了。
+Its defining mechanism is **copy-on-write (COW)**.
 
-### Copy-On-Write 的思想是什么？
+### What does copy-on-write mean?
 
-`CopyOnWriteArrayList` 名字中的“Copy-On-Write”即写时复制，简称 COW。
+Copy-on-write is a strategy where multiple consumers can share a resource until a modification is necessary. When modification occurs, the writer creates a separate copy, leaving existing readers unaffected.
 
-下面是维基百科对 Copy-On-Write 的介绍，介绍的挺不错：
+For `CopyOnWriteArrayList`, operations such as `add()`, `set()`, and `remove()` typically copy the backing array, modify the copy, and publish the replacement array reference. Existing readers can continue reading the old array while the writer modifies the new one.
 
-> 写入时复制（英语：Copy-on-write，简称 COW）是一种计算机程序设计领域的优化策略。其核心思想是，如果有多个调用者（callers）同时请求相同资源（如内存或磁盘上的数据存储），他们会共同获取相同的指针指向相同的资源，直到某个调用者试图修改资源的内容时，系统才会真正复制一份专用副本（private copy）给该调用者，而其他调用者所见到的最初的资源仍然保持不变。这过程对其他的调用者都是透明的。此作法主要的优点是如果调用者没有修改该资源，就不会有副本（private copy）被创建，因此多个调用者只是读取操作时可以共享同一份资源。
+This is particularly effective for **read-heavy, write-light** workloads. However, it comes with trade-offs:
 
-这里再以 `CopyOnWriteArrayList` 为例介绍：当需要修改（`add`，`set`、`remove` 等操作） `CopyOnWriteArrayList` 的内容时，不会直接修改原数组，而是会先创建底层数组的副本，对副本数组进行修改，修改完之后再将修改后的数组赋值回去，这样就可以保证写操作不会影响读操作了。
+1. **Memory overhead:** every mutation can temporarily require another backing array. Iterators referencing older arrays can delay their reclamation.
+2. **Write overhead:** copying `n` references takes O(n) time, so frequent writes become costly.
+3. **Snapshot iteration:** an iterator traverses the array as it existed when the iterator was created; later list updates are not reflected in that iterator.
+4. **Shallow copies:** copying the array does not clone mutable objects stored in its elements. A snapshot of references is not a deep snapshot of object state.
 
-可以看出，写时复制机制非常适合读多写少的并发场景，能够极大地提高系统的并发性能。
+## CopyOnWriteArrayList source code analysis
 
-不过，写时复制机制并不是银弹，其依然存在一些缺点，下面列举几点：
+The source snippets below illustrate **JDK 8**. Internal synchronization changed in some later JDKs, but the basic copy-on-write concept remains.
 
-1. 内存占用：每次写操作都需要复制一份原始数据，会占用额外的内存空间，在数据量比较大的情况下，可能会导致内存资源不足。
-2. 写操作开销：每一次写操作都需要复制一份原始数据，然后再进行修改和替换，所以写操作的开销相对较大，在写入比较频繁的场景下，性能可能会受到影响。
-3. 快照一致性：迭代器会保留创建时底层数组的快照，后续修改不会反映到这个迭代器中。
-4. ……
-
-## CopyOnWriteArrayList 源码分析
-
-这里以 JDK1.8 为例，分析一下 `CopyOnWriteArrayList` 的底层核心源码。
-
-`CopyOnWriteArrayList` 的类定义如下：
+The class declaration is:
 
 ```java
 public class CopyOnWriteArrayList<E>
@@ -58,18 +52,18 @@ implements List<E>, RandomAccess, Cloneable, Serializable
 }
 ```
 
-`CopyOnWriteArrayList` 实现了以下接口：
+The implemented interfaces are:
 
-- `List` : 表明它是一个列表，支持添加、删除、查找等操作，并且可以通过下标进行访问。
-- `RandomAccess`：这是一个标志接口，表明实现这个接口的 `List` 集合是支持 **快速随机访问** 的。
-- `Cloneable`：表明它支持通过 `clone()` 方法进行拷贝，`CopyOnWriteArrayList#clone()` 返回的是浅拷贝。
-- `Serializable` : 表明它可以进行序列化操作，也就是可以将对象转换为字节流进行持久化存储或网络传输，非常方便。
+- **`List`:** an ordered collection with indexed insertion, removal, retrieval, and search.
+- **`RandomAccess`:** a marker indicating efficient indexed access.
+- **`Cloneable`:** supports cloning; the result is a shallow copy, not a recursive copy of all elements.
+- **`Serializable`:** enables built-in Java object serialization where permitted by the element types and serialization rules.
 
-![CopyOnWriteArrayList 类图](https://oss.javaguide.cn/github/javaguide/java/collection/copyonwritearraylist-class-diagram.png)
+![CopyOnWriteArrayList class diagram](https://oss.javaguide.cn/github/javaguide/java/collection/copyonwritearraylist-class-diagram.png)
 
-### 初始化
+### Initialization
 
-`CopyOnWriteArrayList` 中有一个无参构造函数和两个有参构造函数。
+`CopyOnWriteArrayList` provides a no-argument constructor and constructors accepting either a collection or an array.
 
 ```java
 // Create an empty CopyOnWriteArrayList
@@ -97,15 +91,15 @@ public CopyOnWriteArrayList(E[] toCopyIn) {
 }
 ```
 
-### 插入元素
+### Adding elements
 
-`CopyOnWriteArrayList` 的 `add()` 方法有三个版本：
+The list supports several insertion methods:
 
-- `add(E e)`：在 `CopyOnWriteArrayList` 的尾部插入元素。
-- `add(int index, E element)`：在 `CopyOnWriteArrayList` 的指定位置插入元素。
-- `addIfAbsent(E e)`：如果指定元素不存在，那么添加该元素。如果成功添加元素则返回 true。
+- `add(E e)`: append an element.
+- `add(int index, E element)`: insert an element at an index.
+- `addIfAbsent(E e)`: add a value only if it is not already present, returning whether it was added.
 
-这里以 `add(E e)` 为例进行介绍：
+The JDK 8 implementation of `add(E e)` shows the copy-on-write process:
 
 ```java
 // Append an element
@@ -132,18 +126,18 @@ public boolean add(E e) {
 }
 ```
 
-从上面的源码可以看出：
+The key observations are:
 
-- `add` 方法内部用到了 `ReentrantLock` 加锁，保证了同步，避免了多个线程同时执行写操作。锁字段被 `final` 修饰，引用初始化后不能再指向其他对象，并且，释放锁的逻辑放在 `finally` 中，可以保证锁能被释放。
-- `CopyOnWriteArrayList` 通过复制底层数组的方式实现写操作，即先创建一个新的数组来容纳新添加的元素，然后在新数组中进行写操作，最后将新数组赋值给底层数组的引用，替换掉旧的数组。这也就证明了我们前面说的：`CopyOnWriteArrayList` 线程安全的核心在于其采用了 **写时复制（Copy-On-Write）** 的策略。
-- 每次写操作都需要通过 `Arrays.copyOf` 复制底层数组，时间复杂度是 O(n) 的，且会占用额外的内存空间。因此，`CopyOnWriteArrayList` 适用于读多写少的场景，在写操作不频繁且内存资源充足的情况下，可以提升系统的性能表现。
-- `CopyOnWriteArrayList` 中并没有类似于 `ArrayList` 的 `grow()` 方法扩容的操作。
+- The method acquires a `ReentrantLock`, preventing two writers from publishing conflicting arrays. The lock reference is `final`, and the `finally` clause releases the lock even when an exception occurs.
+- The backing array is copied, an element is appended to the new array, and the replacement is published through `setArray()`. Existing readers are unaffected.
+- Each `Arrays.copyOf()` operation takes O(n) time and additional memory. This makes the class more appropriate for workloads with many reads and few writes.
+- Unlike `ArrayList`, it does not reserve extra unused capacity and does not rely on an ordinary `grow()` mechanism for increasing capacity.
 
-> `Arrays.copyOf` 方法的时间复杂度是 O(n)，其中 n 表示需要复制的数组长度。因为这个方法的实现原理是先创建一个新的数组，然后将源数组中的数据复制到新数组中，最后返回新数组。这个方法会复制整个数组，因此其时间复杂度与数组长度成正比，即 O(n)。值得注意的是，由于底层调用了系统级别的拷贝指令，因此在实际应用中这个方法的性能表现比较优秀，但是也需要注意控制复制的数据量，避免出现内存占用过高的情况。
+> `Arrays.copyOf()` allocates a new array and copies its elements, so its complexity is O(n), where `n` is the number of elements copied. JVMs may optimize low-level array copying, but large arrays still require proportionally more work and memory.
 
-### 读取元素
+### Reading elements
 
-`CopyOnWriteArrayList` 的读取操作是基于内部数组 `array` 并没有发生实际的修改，因此在读取操作时不需要进行同步控制和锁操作，可以保证数据的安全性。这种机制下，多个线程可以同时读取列表中的元素。
+Readers use the current backing array without acquiring the writer lock. The `volatile` array reference safely publishes an entirely constructed replacement array to readers. Multiple threads can read the same array concurrently.
 
 ```java
 // Backing array accessed via getArray and setArray
@@ -162,20 +156,22 @@ private E get(Object[] a, int index) {
 }
 ```
 
-不过，`get` 方法是弱一致性的，在某些情况下可能读到旧的元素值。
+A `get()` call might still return an element from an old array if another thread concurrently replaces the backing array.
 
-`get(int index)` 方法是分两步进行的：
+The method works in two steps:
 
-1. 通过 `getArray()` 获取当前数组的引用；
-2. 直接从数组中获取下标为 index 的元素。
+1. `getArray()` captures the current array reference.
+2. The requested indexed element is retrieved from that array.
 
-这个过程并没有加锁，所以在并发环境下可能出现如下情况：
+For instance:
 
-1. 线程 1 调用 `get(int index)` 方法获取值，内部通过 `getArray()` 方法获取到了 array 属性值；
-2. 线程 2 调用 `CopyOnWriteArrayList` 的 `add`、`set`、`remove` 等修改方法时，内部通过 `setArray` 方法修改了 `array` 属性的值；
-3. 线程 1 还是从旧的 `array` 数组中取值。
+1. Thread A captures the old array.
+2. Thread B calls `add()`, `set()`, or `remove()`, then publishes a replacement.
+3. Thread A still returns the element from the array it captured earlier.
 
-### 获取列表中元素的个数
+This provides safe reads without requiring a read lock, though individual calls are not guaranteed to observe updates that occur concurrently.
+
+### Getting the list size
 
 ```java
 public int size() {
@@ -183,18 +179,18 @@ public int size() {
 }
 ```
 
-`CopyOnWriteArrayList` 中的 `array` 数组每次复制都刚好能够容纳下所有元素，并不像 `ArrayList` 那样会预留一定的空间。因此，`CopyOnWriteArrayList` 中并没有 `size` 属性 `CopyOnWriteArrayList` 的底层数组的长度就是元素个数，因此 `size()` 方法只要返回数组长度就可以了。
+The published array always has exactly as many entries as the list has elements. Unlike `ArrayList`, no spare capacity is maintained. Therefore, `CopyOnWriteArrayList` does not need a separate `size` field: `size()` can return the backing array's length.
 
-### 删除元素
+### Removing elements
 
-`CopyOnWriteArrayList` 删除元素相关的方法一共有 4 个：
+Common removal methods include:
 
-1. `remove(int index)`：移除此列表中指定位置上的元素。将任何后续元素向左移动（从它们的索引中减去 1）。
-2. `boolean remove(Object o)`：删除此列表中首次出现的指定元素，如果不存在该元素则返回 false。
-3. `boolean removeAll(Collection<?> c)`：从此列表中删除指定集合中包含的所有元素。
-4. `void clear()`：移除此列表中的所有元素。
+1. `remove(int index)`: remove the element at an index and shift later elements left.
+2. `remove(Object o)`: remove the first matching element and return false if none is found.
+3. `removeAll(Collection<?> c)`: remove all elements present in another collection.
+4. `clear()`: remove all elements.
 
-这里以 `remove(int index)` 为例进行介绍：
+The JDK 8 `remove(int index)` implementation illustrates how references are copied into a new array:
 
 ```java
 public E remove(int index) {
@@ -232,12 +228,12 @@ public E remove(int index) {
 }
 ```
 
-### 判断元素是否存在
+### Checking whether an element is present
 
-`CopyOnWriteArrayList` 提供了两个用于判断指定元素是否在列表中的方法：
+Two useful methods are:
 
-- `contains(Object o)`：判断是否包含指定元素。
-- `containsAll(Collection<?> c)`：判断是否保证指定集合的全部元素。
+- `contains(Object o)`: check for a matching element.
+- `containsAll(Collection<?> c)`: check whether the list contains every element in the supplied collection.
 
 ```java
 // Check whether an element is present
@@ -265,9 +261,9 @@ public boolean containsAll(Collection<?> c) {
 }
 ```
 
-## CopyOnWriteArrayList 常用方法测试
+## Testing common CopyOnWriteArrayList methods
 
-代码：
+Here is an example covering common operations:
 
 ```java
 // Create a CopyOnWriteArrayList
@@ -308,7 +304,7 @@ list.clear();
 System.out.println("List after clearing: " + list);
 ```
 
-输出：
+Output:
 
 ```plain
 Initial list: [Java, Python, C++]
