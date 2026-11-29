@@ -68,6 +68,20 @@
       "sourcePath": "docs/java/basis/reflection.md",
       "sourceRevision": "a67570a0",
       "sourceBlobSha": "851f91956323d2b98d582d2e5b1b89413b576147"
+    },
+    "docs/java/basis/java-keyword-summary.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/java-keyword-summary.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "2ea61d1ab9d8e0eea176cc4725b37ed3c746fe3c"
+    },
+    "docs/java/basis/bigdecimal.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/bigdecimal.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "0367d1b35de5fb58a977a3abbb86baeda778cd2b"
     }
   },
   "rules": [
@@ -95,7 +109,7 @@
     ],
     "remaining": []
   },
-  "note": "Translation is incremental. Eight tracked Markdown files have English drafts, including the homepage, five Java landing pages and two full technical articles. Many other documents remain in Chinese; no translation is considered reviewed or production-ready until the build and manual checks pass.",
+  "note": "English draft now includes the homepage, five Java landing pages, and five full technical articles. All translated files remain subject to editorial review and passing CI. Do not claim the full JavaGuide is translated.",
   "validation": {
     "markdownStructure": "source/translation code-fence parity verified for the two translated full articles",
     "originalLinks": "all source Markdown link destinations preserved across seven translated Java pages",
@@ -103,6 +117,9 @@
     "automatedChecks": "scripts/validate-translations.mjs and .github/workflows/english-translation-ci.yml added",
     "vuepressBuild": "CI passed on b2df6ac9; latest commits require fresh validation",
     "internalLinkResolution": "CI docs test passed on b2df6ac9; latest commits need fresh check",
-    "technicalReview": "pending"
+    "technicalReview": "pending",
+    "review": "pending",
+    "latestContentQA": "Code-fence parity and external-link preservation verified for java-keyword-summary.md and bigdecimal.md; neither contains Chinese characters.",
+    "build": "Awaiting CI on current branch head"
   }
 }
