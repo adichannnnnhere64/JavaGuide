@@ -1,91 +1,93 @@
 ---
-title: Java 新特性专题：Java 8 到 Java 26 重要特性梳理
-description: Java 新特性学习路线，梳理 Java 8 到 Java 26 的语言特性、标准库增强、JVM 改进、LTS 版本、Lambda、Stream、Record 和虚拟线程。
+title: "Java New Features: A Guide from Java 8 to Java 26"
+description: "A roadmap to major Java language, standard-library, concurrency, and JVM features from Java 8 through Java 26, including LTS releases and preview features."
 category: Java
 tag:
   - Java
-  - Java新特性
-  - Java面试
+  - New Java Features
+  - Java Interviews
 sitemap:
   changefreq: weekly
   priority: 0.9
 head:
   - - meta
     - name: keywords
-      content: Java新特性,Java8新特性,Java11新特性,Java17新特性,Java21新特性,Lambda,Stream,Optional,模块化,var,Record,Switch,虚拟线程,模式匹配
+      content: "Java features,Java 8,Java 11,Java 17,Java 21,Lambda,Stream,Optional,Java modules,var,record,switch,virtual threads,pattern matching"
 ---
 
-Java 新特性不适合按版本机械背诵，更适合抓住“语言表达能力、标准库增强、并发模型、JVM 改进、长期支持版本”这几条主线。日常开发优先掌握 Java 8、11、17、21 等 LTS 版本中的稳定特性，再按需了解后续版本的预览和孵化特性。
+Rather than memorizing every JDK release, follow several recurring themes: **expressiveness of the Java language, standard-library improvements, concurrency models, JVM enhancements, and long-term-support (LTS) releases**.
 
-时间比较紧的话，可以先看面试突击版的 [Java 新特性常见面试题总结](https://interview.javaguide.cn/java/java-new-features.html)，再回到本专题查看对应版本的完整说明。
+For everyday development, prioritize stable features in widely used LTS versions such as Java 8, 11, 17, and 21. Then explore newer preview and incubating features as your projects require them. Always confirm the availability and finalization status of a feature in the particular JDK release you plan to deploy.
 
-## 适合谁看
+For a quick interview review, start with the [Java new-features interview summary](https://interview.javaguide.cn/java/java-new-features.html), then return to the articles below for a release-by-release explanation.
 
-- 想系统了解 Java 8 之后版本变化的 Java 开发者。
-- 准备 Java 新特性、LTS 版本差异、虚拟线程、Record、模式匹配等面试题的同学。
-- 负责 JDK 升级，需要判断哪些特性会影响项目代码和运行时表现的工程师。
-- 已经熟悉 Java 8，但对 Java 11、17、21 之后变化不够清楚的读者。
+## Who should read this?
 
-## 学习重点
+- Java developers who want a structured overview of changes since Java 8.
+- Candidates preparing for questions about Java features, LTS releases, virtual threads, records, or pattern matching.
+- Engineers planning a JDK upgrade who need to assess source compatibility and runtime implications.
+- Readers comfortable with Java 8 but less familiar with Java 11, 17, 21, and later releases.
 
-- Java 8 的 Lambda、Stream、Optional、接口默认方法和新日期 API。
-- Java 9 的模块化，以及后续版本对语言语法和标准库的持续增强。
-- Java 11、17、21 等 LTS 版本中更值得优先掌握的稳定能力。
-- var、文本块、Record、Switch 表达式、密封类、模式匹配等语言层变化。
-- 虚拟线程、结构化并发、分代 ZGC、Foreign Function & Memory API 等运行时和并发相关变化。
-- 区分正式特性、预览特性、孵化特性，避免在生产升级中误判风险。
+## Key learning objectives
 
-## 建议阅读顺序
+- Java 8 lambdas, streams, `Optional`, interface default methods, and the modern date/time API.
+- Java 9 modules and subsequent language and standard-library enhancements.
+- Important stable features from widely adopted LTS releases, including Java 11, 17, and 21.
+- Local variable type inference (`var`), text blocks, records, switch expressions, sealed classes, and pattern matching.
+- Virtual threads, structured concurrency, generational ZGC, and the Foreign Function & Memory API.
+- The difference between finalized, preview, and incubating features—and why that matters when upgrading production systems.
 
-1. [Java8 新特性实战](./java8-common-new-features.md)：先掌握 Lambda、Stream、Optional、接口默认方法和新日期 API。
-2. [Java 9 新特性概览](./java9.md)、[Java 10 新特性概览](./java10.md)：理解模块化和局部变量类型推断等基础变化。
-3. [Java 11 新特性概览（重要）](./java11.md)：重点关注第一个 8 之后被广泛采用的 LTS 版本。
-4. [Java 17 新特性概览（重要）](./java17.md)：掌握 Record、密封类、Switch、模式匹配等现代 Java 语法演进。
-5. [Java 21 新特性概览(重要)](./java21.md)：重点学习虚拟线程、分代 ZGC、模式匹配和字符串模板等变化。
-6. 再按需阅读 [Java 22 & 23 新特性概览](./java22-23.md)、[Java 24 新特性概览](./java24.md)、[Java 25 新特性概览](./java25.md)、[Java 26 新特性概览](./java26.md)。
+## Suggested reading order
 
-## 核心文章
+1. [Java 8 features in practice](./java8-common-new-features.md) — lambdas, streams, `Optional`, interface default methods, and date/time APIs.
+2. [Java 9](./java9.md) and [Java 10](./java10.md) — modules, local variable type inference, and early post-Java-8 changes.
+3. [Java 11 (LTS)](./java11.md) — important APIs and changes in a widely adopted long-term-support release.
+4. [Java 17 (LTS)](./java17.md) — records, sealed classes, switch expressions, and pattern matching.
+5. [Java 21 (LTS)](./java21.md) — virtual threads, generational ZGC, record patterns, and pattern matching for switch. Note that some proposals discussed around Java 21, including string templates, were preview features rather than finalized language features.
+6. Continue as needed with [Java 22 and 23](./java22-23.md), [Java 24](./java24.md), [Java 25](./java25.md), and [Java 26](./java26.md).
 
-### Java 8 基础能力
+## Essential articles
 
-- [Java8 新特性实战](./java8-common-new-features.md)：掌握 Lambda、函数式接口、Stream、Optional、接口默认方法和新日期 API。
-- [《Java8 指南》中文翻译](./java8-tutorial-translate.md)：通过更系统的教程理解 Java 8 常用特性。
+### Java 8 fundamentals
 
-### 重要 LTS 版本
+- [Java 8 features in practice](./java8-common-new-features.md) — lambdas, functional interfaces, streams, `Optional`, default methods, and the date/time API.
+- [Java 8 tutorial (Chinese translation)](./java8-tutorial-translate.md) — a longer tutorial covering the features introduced in Java 8. This source article is still in Chinese.
 
-- [Java 11 新特性概览（重要）](./java11.md)：关注 HTTP Client、字符串 API、集合 API、ZGC 实验特性等变化。
-- [Java 17 新特性概览（重要）](./java17.md)：关注 Record、密封类、Switch 表达式、文本块和模式匹配相关能力。
-- [Java 21 新特性概览(重要)](./java21.md)：关注虚拟线程、分代 ZGC、Record Pattern、Pattern Matching for switch 等特性。
+### Important LTS releases
 
-### 按版本追踪
+- [Java 11](./java11.md) — HTTP Client, string and collection API changes, and early experimental ZGC work.
+- [Java 17](./java17.md) — records, sealed classes, switch expressions, text blocks, and pattern matching.
+- [Java 21](./java21.md) — virtual threads, generational ZGC, record patterns, and pattern matching for switch.
 
-- [Java 9 新特性概览](./java9.md)：理解模块化系统和 JShell。
-- [Java 10 新特性概览](./java10.md)：了解局部变量类型推断和运行时改进。
-- [Java 12 & 13 新特性概览](./java12-13.md)：了解 Switch 表达式、文本块等变化。
-- [Java 14 & 15 新特性概览](./java14-15.md)：了解 Record、文本块、隐藏类等特性。
-- [Java 16 新特性概览](./java16.md)：了解 Record 正式转正、Pattern Matching for instanceof 等变化。
-- [Java 18 新特性概览](./java18.md)、[Java 19 新特性概览](./java19.md)、[Java 20 新特性概览](./java20.md)：跟进 UTF-8 默认字符集、虚拟线程预览、结构化并发等演进。
-- [Java 22 & 23 新特性概览](./java22-23.md)、[Java 24 新特性概览](./java24.md)、[Java 25 新特性概览](./java25.md)、[Java 26 新特性概览](./java26.md)：了解较新版本中的预览、孵化和正式特性。
+### Follow features by release
 
-## 高频问题
+- [Java 9](./java9.md) — the module system and JShell.
+- [Java 10](./java10.md) — local variable type inference and runtime changes.
+- [Java 12 and 13](./java12-13.md) — early switch expression previews and text block development.
+- [Java 14 and 15](./java14-15.md) — records, text blocks, and hidden classes.
+- [Java 16](./java16.md) — finalized records and pattern matching for `instanceof`.
+- [Java 18](./java18.md), [Java 19](./java19.md), and [Java 20](./java20.md) — UTF-8 defaults, virtual thread previews, and structured concurrency development.
+- [Java 22 and 23](./java22-23.md), [Java 24](./java24.md), [Java 25](./java25.md), and [Java 26](./java26.md) — newer finalized, preview, and incubating work.
 
-- Java 8 为什么重要？Lambda 和 Stream 分别解决什么问题？
-- `Optional` 适合用在哪些场景？为什么不建议滥用？
-- Java 9 模块化解决了什么问题？
-- `var` 是动态类型吗？它适合在哪些场景使用？
-- Record 和普通 JavaBean 有什么区别？
-- Switch 表达式和传统 switch 有什么区别？
-- 密封类适合解决什么问题？
-- 模式匹配带来了哪些代码简化？
-- 虚拟线程适合什么场景？和平台线程有什么区别？
-- 生产升级 JDK 时，如何区分正式特性、预览特性和孵化特性？
+## Frequently asked questions
 
-## 相关专题
+- Why was Java 8 important? What problems do lambdas and streams solve?
+- Where is `Optional` useful, and why can overusing it be problematic?
+- What problem did Java 9's module system address?
+- Is `var` dynamically typed? Where is local variable type inference appropriate?
+- How do records differ from traditional JavaBeans?
+- How do switch expressions differ from traditional switch statements?
+- What problems do sealed classes solve?
+- How does pattern matching simplify type checks and branching?
+- Which workloads benefit from virtual threads, and how do they differ from platform threads?
+- How do you distinguish finalized, preview, and incubating features when upgrading production JDKs?
 
-- [Java 知识体系](../)
-- [Java 基础专题](../basis/)
-- [Java 并发编程专题](../concurrent/)
-- [JVM 专题](../jvm/)
-- [Java IO 专题](../io/)
+## Related topics
+
+- [Java learning guide](../)
+- [Java fundamentals](../basis/)
+- [Java concurrency](../concurrent/)
+- [JVM](../jvm/)
+- [Java I/O](../io/)
 
 <!-- @include: @article-footer.snippet.md -->

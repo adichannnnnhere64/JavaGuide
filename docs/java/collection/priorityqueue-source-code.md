@@ -1,18 +1,18 @@
 ---
-title: PriorityQueue 源码分析（付费）
-description: PriorityQueue源码深度解析：详解基于二叉堆的优先队列实现、堆化siftUp/siftDown操作、Comparator自定义排序、动态扩容机制。
+title: "PriorityQueue Source Code Analysis (Premium)"
+description: "The premium Java PriorityQueue internals guide covers binary heaps, siftUp and siftDown, custom comparators, and capacity growth."
 category: Java
 tag:
-  - Java集合
+  - Java Collections
 head:
   - - meta
     - name: keywords
-      content: PriorityQueue源码,优先队列,二叉堆,小顶堆,堆排序,Comparator,优先级队列实现
+      content: "PriorityQueue source code,priority queue,binary heap,min heap,heap sorting,Comparator,priority ordering"
 ---
 
-**PriorityQueue 源码分析** 为我的[知识星球](https://javaguide.cn/about-the-author/zhishixingqiu-two-years.html)（点击链接即可查看详细介绍以及加入方法）专属内容，已经整理到了[《Java 必读源码系列》](https://javaguide.cn/zhuanlan/source-code-reading.html)中。
+**PriorityQueue Source Code Analysis** is premium material in the original author's [knowledge community](https://javaguide.cn/about-the-author/zhishixingqiu-two-years.html). It is included in the premium [Essential Java Source Code Reading series](https://javaguide.cn/zhuanlan/source-code-reading.html). Follow those links for the author's details and access information.
 
-![PriorityQueue 源码分析](https://oss.javaguide.cn/xingqiu/image-20230727084055593.png)
+![PriorityQueue source code analysis](https://oss.javaguide.cn/xingqiu/image-20230727084055593.png)
 
 <!-- @include: @yuanma.snippet.md -->
 

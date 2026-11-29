@@ -1,37 +1,37 @@
 ---
-title: Java 11 新特性概览（重要）
-description: 总结 JDK 11 的更新，关注新 HTTP 客户端与字符串增强等实用特性。
+title: "Java 11 Features: HTTP Client, ZGC, String APIs, and More"
+description: "Learn about Java 11 LTS improvements, including the standard HTTP Client, lambda parameter syntax, single-file programs, experimental ZGC, and enhanced String and Optional APIs."
 category: Java
 tag:
-  - Java新特性
+  - New Java Features
 head:
   - - meta
     - name: keywords
-      content: Java 11,JDK11,LTS,HTTP 客户端,字符串 API,移除特性
+      content: "Java 11,JDK 11,LTS,HTTP Client,ZGC,String methods,Optional,single-file source execution"
 ---
 
-Java 11 于 2018 年 9 月 25 日正式发布，这是很重要的一个版本！Java 11 是继 Java 8 之后的第一个长期支持（Long-Term-Support）版本。按照 Oracle 当前的支持路线图，Java 11 的 Extended Support 将持续至 2032 年 1 月。
+**Java 11** was released on September 25, 2018. It was the first long-term-support (LTS) release after Java 8 and an important upgrade for many enterprise applications. Oracle's published support roadmap has listed Java 11 Extended Support through January 2032; exact support entitlements depend on the vendor and distribution.
 
-下面这张图是 Oracle 官方给出的 Oracle JDK 支持的时间线。
+The figure below illustrates Oracle's published JDK support timeline:
 
-![Oracle 官方给出的 Oracle JDK 支持的时间线](https://oss.javaguide.cn/github/javaguide/java/new-features/4c1611fad59449edbbd6e233690e9fa7.png)
+![Oracle JDK support timeline](https://oss.javaguide.cn/github/javaguide/java/new-features/4c1611fad59449edbbd6e233690e9fa7.png)
 
-下图是从 JDK 8 到 JDK 25 每个版本的更新带来的新特性数量和更新时间：
+The following timeline compares the major feature releases from JDK 8 through later versions:
 
-![ JDK 8 到 JDK 25 每个版本的更新带来的新特性数量和更新时间](https://oss.javaguide.cn/github/javaguide/java/new-features/jdk8~jdk24.png)
+![JDK 8 to JDK 25 release timeline](https://oss.javaguide.cn/github/javaguide/java/new-features/jdk8~jdk24.png)
 
-这篇文章会挑选其中较为重要的一些新特性进行详细介绍：
+This article covers several notable JEPs:
 
 - [JEP 321: HTTP Client (Standard)](https://openjdk.org/jeps/321)
 - [JEP 323: Local-Variable Syntax for Lambda Parameters](https://openjdk.org/jeps/323)
 - [JEP 330: Launch Single-File Source-Code Programs](https://openjdk.org/jeps/330)
-- [JEP 333: ZGC: A Scalable Low-Latency Garbage Collector (Experimental)](https://openjdk.org/jeps/333)
+- [JEP 333: ZGC (Experimental)](https://openjdk.org/jeps/333)
 
-## JEP 321: HTTP Client（HTTP 客户端，标准版）
+## JEP 321: Standard HTTP Client
 
-Java 11 对 Java 9 中引入并在 Java 10 中进行了更新的 HTTP Client API 进行了标准化，在前两个版本中进行孵化的同时，HTTP Client 几乎被完全重写，并且现在完全支持异步非阻塞。
+Java 11 standardized the HTTP Client API that had been introduced in incubating form in Java 9 and refined in Java 10. It supports both synchronous requests and asynchronous non-blocking operations.
 
-并且，Java 11 中，HTTP Client 的包名由 `jdk.incubator.http` 改为 `java.net.http`，该 API 通过 `CompletableFuture` 提供非阻塞请求和响应语义。使用起来也很简单，如下：
+The package moved from `jdk.incubator.http` to `java.net.http`. Its asynchronous interface uses `CompletableFuture` to represent responses.
 
 ```java
 var request = HttpRequest.newBuilder()
@@ -40,107 +40,103 @@ var request = HttpRequest.newBuilder()
     .build();
 var client = HttpClient.newHttpClient();
 
-// 同步
+// Synchronous
 HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
 System.out.println(response.body());
 
-// 异步
+// Asynchronous
 client.sendAsync(request, HttpResponse.BodyHandlers.ofString())
     .thenApply(HttpResponse::body)
     .thenAccept(System.out::println);
 ```
 
-## JEP 333: ZGC（可扩展的低延迟垃圾收集器，实验性）
+## JEP 333: ZGC, a Scalable Low-Latency Garbage Collector (Experimental)
 
-**ZGC 即 Z Garbage Collector**，是一个可伸缩的、低延迟的垃圾收集器。
+**ZGC** stands for *Z Garbage Collector*. It was designed for scalable garbage collection with low pause times.
 
-ZGC 主要为了满足如下目标进行设计：
+Its original design objectives included:
 
-- GC 停顿时间不超过 10ms
-- 既能处理几百 MB 的小堆，也能处理几个 TB 的大堆
-- 应用吞吐能力不会下降超过 15%（与 G1 回收算法相比）
-- 方便在此基础上引入新的 GC 特性和利用 colored 针以及 Load barriers 优化奠定基础
-- 当前只支持 Linux/x64 位平台
+- Keeping garbage collection pauses to 10 milliseconds or less.
+- Supporting heaps ranging from hundreds of megabytes to several terabytes.
+- Limiting the impact on application throughput relative to established collectors such as G1.
+- Enabling further collector improvements through colored pointers and load barriers.
+- Initially supporting only Linux/x64.
 
-ZGC 目前 **处在实验阶段**，只支持 Linux/x64 平台。注意：ZGC 在 Java 15 成为正式特性，在 Java 21 引入分代 ZGC。
+**Historical context:** ZGC was experimental in Java 11 and initially supported Linux/x64. It became a production feature in Java 15, and generational ZGC was introduced in Java 21. The original Java 11 restrictions should not be mistaken for present-day ZGC limitations.
 
-与 CMS 中的 ParNew 和 G1 类似，ZGC 也采用标记-复制算法，不过 ZGC 对该算法做了重大改进。
+ZGC uses sophisticated concurrent marking and relocation techniques to minimize stop-the-world pauses. Its design substantially changed conventional collection approaches.
 
-在 ZGC 中出现 Stop The World 的情况会更少！
+For more detail, see [Exploring and Using ZGC at Meituan](https://tech.meituan.com/2020/08/06/new-zgc-practice-in-meituan.html).
 
-详情可以看：[《新一代垃圾回收器 ZGC 的探索与实践》](https://tech.meituan.com/2020/08/06/new-zgc-practice-in-meituan.html)
+## JEP 323: Local-Variable Syntax for Lambda Parameters
 
-## JEP 323: Local-Variable Syntax for Lambda Parameters（Lambda 参数的局部变量语法）
+Java 10 introduced local variable type inference with `var`. It lets the compiler determine a local variable's static type from its initializer.
 
-从 Java 10 开始，便引入了局部变量类型推断这一关键特性。类型推断允许使用关键字 var 作为局部变量的类型而不是实际类型，编译器根据分配给变量的值推断出类型。
+Java 10's restrictions included: `var` was intended for suitable local declarations, those declarations needed initializers, and it could not be used for fields or ordinary method parameters. Lambda parameter declarations did not yet support this syntax.
 
-Java 10 中对 var 关键字存在几个限制
-
-- 只能用于局部变量上
-- 声明时必须初始化
-- 不能用作方法参数
-- 不能在 Lambda 表达式中使用
-
-Java11 开始允许开发者在 Lambda 表达式中使用 var 进行参数声明。
+Java 11 allowed `var` in implicitly typed lambda parameter lists, which can also be useful when applying annotations consistently to lambda parameters.
 
 ```java
-// 下面两者是等价的
+// The following declarations express equivalent lambda behavior.
+// They should be treated as alternatives, not declared in the same scope.
 Consumer<String> consumer = (var i) -> System.out.println(i);
 Consumer<String> consumer = (String i) -> System.out.println(i);
 ```
 
-## JEP 330: Launch Single-File Source-Code Programs（启动单文件源代码程序）
+## JEP 330: Launch Single-File Source-Code Programs
 
-这意味着我们可以运行单一文件的 Java 源代码。此功能允许使用 Java 解释器直接执行 Java 源代码。源代码在内存中编译，然后由解释器执行，不需要在磁盘上生成 `.class` 文件了。唯一的约束在于所有相关的类必须定义在同一个 Java 文件中。
+Java 11 introduced source-file launching for simple Java programs. For example, developers can run a single source file using the `java` launcher without first running `javac` manually.
 
-对于 Java 初学者并希望尝试简单程序的人特别有用，并且能和 jshell 一起使用，一定程度上增强了使用 Java 来写脚本程序的能力。
+The launcher compiles the source in memory and executes the resulting program without producing a normal `.class` file on disk. This makes quick experiments and small scripts easier.
 
-## API 增强
+Source-file mode is particularly useful for beginners and short utilities. It is not equivalent to an unrestricted build system: dependencies and class visibility must follow the feature's rules.
 
-并不是所有的 API 改动都会通过 JEP（Java Enhancement Proposal）来发布。
+## API enhancements
 
-在 JDK 的开发流程中：**JEP** 通常用于重大的改变，例如引入新的语言特性（如 `var`）、新的 JVM 机制（如 ZGC）或者大规模的库重构。像 `String.isBlank()` 这种在现有类中增加几个方法的操作，通常被视为常规的库维护。它们由 JDK 开发者直接通过 **JBS (JDK Bug System)** 的工单（Ticket）进行提交和评审，然后随版本直接发布。
+Not every standard-library addition has its own **Java Enhancement Proposal (JEP)**. JEPs typically describe larger language, VM, or platform changes; smaller API changes may be reviewed through ordinary **JDK Bug System (JBS)** issues.
 
-### String 增强
+For example, additions such as `String.isBlank()` were delivered as part of standard-library evolution.
 
-Java 11 增加了一系列的字符串处理方法：
+### String enhancements
+
+Java 11 introduced several convenient `String` methods:
 
 ```java
-//判断字符串是否为空
-" ".isBlank();//true
-//去除字符串首尾空格
-" Java ".strip();// "Java"
-//去除字符串首部空格
-" Java ".stripLeading();   // "Java "
-//去除字符串尾部空格
-" Java ".stripTrailing();  // " Java"
-//重复字符串多少次
-"Java".repeat(3);             // "JavaJavaJava"
-//返回由行终止符分隔的字符串集合。
-"A\nB\nC".lines().count();    // 3
+// Check whether a string contains only whitespace.
+" ".isBlank(); // true
+// Remove leading and trailing Unicode whitespace.
+" Java ".strip(); // "Java"
+// Remove leading whitespace.
+" Java ".stripLeading(); // "Java "
+// Remove trailing whitespace.
+" Java ".stripTrailing(); // " Java"
+// Repeat a string a given number of times.
+"Java".repeat(3); // "JavaJavaJava"
+// Return a stream of lines separated by line terminators.
+"A\nB\nC".lines().count(); // 3
 "A\nB\nC".lines().collect(Collectors.toList());
 ```
 
-### Optional 增强
+### Optional enhancements
 
-新增了 `isEmpty()` 方法来判断指定的 `Optional` 对象是否为空。
+Java 11 added `Optional.isEmpty()`, which makes checking for an absent value more readable:
 
 ```java
 var op = Optional.empty();
-System.out.println(op.isEmpty());//判断指定的 Optional 对象是否为空
+System.out.println(op.isEmpty()); // true if the Optional is empty
 ```
 
-## 其他新特性
+## Other notable features
 
-- **新的垃圾回收器 Epsilon**：一个完全消极的 GC 实现，分配有限的内存资源，最大限度的降低内存占用和内存吞吐延迟时间
-- **低开销的 Heap Profiling**：Java 11 中提供一种低开销的 Java 堆分配采样方法，能够得到堆分配的 Java 对象信息，并且能够通过 JVMTI 访问堆信息
-- **TLS1.3 协议**：Java 11 中包含了传输层安全性（TLS）1.3 规范（RFC 8446）的实现，替换了之前版本中包含的 TLS，包括 TLS 1.2，同时还改进了其他 TLS 功能，例如 OCSP 装订扩展（RFC 6066，RFC 6961），以及会话散列和扩展主密钥扩展（RFC 7627），在安全性和性能方面也做了很多提升
-- **飞行记录器(Java Flight Recorder)**：飞行记录器之前是商业版 JDK 的一项分析工具，但在 Java 11 中，其代码被包含到公开代码库中，这样所有人都能使用该功能了。
-- ......
+- **Epsilon garbage collector:** a no-op GC that performs allocations but does not reclaim objects, primarily intended for testing, performance experiments, and short-lived workloads.
+- **Low-overhead heap profiling:** sampling of Java heap allocations with access through the Java Virtual Machine Tool Interface (JVMTI).
+- **TLS 1.3:** support for the modern Transport Layer Security 1.3 protocol (RFC 8446), improving both security and connection behavior.
+- **Java Flight Recorder (JFR):** functionality previously associated with commercial tooling became available in OpenJDK, enabling wider use of low-overhead runtime event recording.
+- Further performance and API improvements were included.
 
-## 参考
+## References
 
-- JDK 11 Release Notes：<https://www.oracle.com/java/technologies/javase/11-relnote-issues.html>
-- Java 11 – Features and Comparison：<https://www.geeksforgeeks.org/java-11-features-and-comparison/>
+- [JDK 11 Release Notes](https://www.oracle.com/java/technologies/javase/11-relnote-issues.html)
+- [Java 11 Features and Comparison](https://www.geeksforgeeks.org/java-11-features-and-comparison/)
 
 <!-- @include: @article-footer.snippet.md -->

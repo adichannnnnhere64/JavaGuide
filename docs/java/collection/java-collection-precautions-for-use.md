@@ -1,28 +1,26 @@
 ---
-title: Java集合使用注意事项总结
-description: Java集合使用注意事项总结：基于阿里巴巴开发手册梳理集合判空、Arrays.asList陷阱、subList问题、并发容器选择等最佳实践，避免常见错误。
+title: "Java Collections: Common Pitfalls and Best Practices"
+description: "Practical Java collections guidance: isEmpty versus size, Collectors.toMap null handling, fail-fast iteration, deduplication, arrays, and Arrays.asList."
 category: Java
 tag:
-  - Java集合
+  - Java Collections
 head:
   - - meta
     - name: keywords
-      content: Java集合最佳实践,集合判空,Arrays.asList,subList,并发容器,集合使用注意事项,性能优化
+      content: "Java collection best practices,isEmpty,Arrays.asList,toMap,fail-fast,HashSet,ArrayList,List.of,collection to array"
 ---
 
-这篇文章我根据《阿里巴巴 Java 开发手册》总结了关于集合使用常见的注意事项以及其具体原理。
+This guide summarizes practical advice on Java collections, inspired in part by the *Alibaba Java Development Manual*. Understanding the reasons behind the recommendations helps avoid subtle bugs and performance problems.
 
-强烈建议小伙伴们多多阅读几遍，避免自己写代码的时候出现这些低级的问题。
+## Checking whether a collection is empty
 
-## 集合判空
+The Alibaba Java Development Manual recommends using `isEmpty()` instead of `size() == 0` to determine whether a collection has elements.
 
-《阿里巴巴 Java 开发手册》的描述如下：
+> **Prefer `isEmpty()` for readability when testing whether a collection is empty.**
 
-> **判断所有集合内部的元素是否为空，使用 `isEmpty()` 方法，而不是 `size()==0` 的方式。**
+For common collections such as `ArrayList` and `HashMap`, both operations take O(1) time. However, this is **not universally true**: some concurrent collections cannot determine their size without traversing nodes.
 
-这是因为 `isEmpty()` 方法的可读性更好，并且时间复杂度为 `O(1)`。
-
-绝大部分我们使用的集合的 `size()` 方法的时间复杂度也是 `O(1)`，不过，也有很多复杂度不是 `O(1)` 的，比如 `java.util.concurrent` 包下的 `ConcurrentLinkedQueue`。`ConcurrentLinkedQueue` 的 `isEmpty()` 方法通过 `first()` 方法进行判断，其中 `first()` 方法返回的是队列中第一个值不为 `null` 的节点（节点值为 `null` 的原因是在迭代器中使用的逻辑删除）
+For example, JDK 8's `ConcurrentLinkedQueue.isEmpty()` checks whether its `first()` method finds an item-bearing node. Removed nodes may remain temporarily linked with a `null` item as part of the queue's lock-free algorithm. This makes `isEmpty()` often efficient, but it is not a strict O(1) guarantee in all states.
 
 ```java
 public boolean isEmpty() { return first() == null; }
@@ -32,8 +30,8 @@ Node<E> first() {
     for (;;) {
         for (Node<E> h = head, p = h, q;;) {
             boolean hasItem = (p.item != null);
-            if (hasItem || (q = p.next) == null) {  // 当前节点值不为空 或 到达队尾
-                updateHead(h, p);  // 将head设置为p
+            if (hasItem || (q = p.next) == null) {  // A live item exists, or the tail was reached
+                updateHead(h, p);  // Update head to p
                 return hasItem ? p : null;
             }
             else if (p == q) continue restartFromHead;
@@ -43,7 +41,7 @@ Node<E> first() {
 }
 ```
 
-由于在插入与删除元素时，都会执行 `updateHead(h, p)` 方法，所以该方法的执行的时间复杂度可以近似为 `O(1)`。而 `size()` 方法需要遍历整个链表，时间复杂度为 `O(n)`
+The `ConcurrentLinkedQueue.size()` implementation, on the other hand, traverses the linked nodes, taking O(n) time. Under concurrent modifications its reported count may also be transient, so use it cautiously.
 
 ```java
 public int size() {
@@ -56,7 +54,9 @@ public int size() {
 }
 ```
 
-此外，在 `ConcurrentHashMap` 1.7 中 `size()` 方法和 `isEmpty()` 方法的时间复杂度也不太一样。`ConcurrentHashMap` 1.7 将元素数量存储在每个 `Segment` 中，`size()` 方法需要统计每个 `Segment` 的数量，而 `isEmpty()` 只需要找到第一个不为空的 `Segment` 即可。但是在 `ConcurrentHashMap` 1.8 中的 `size()` 方法和 `isEmpty()` 都需要调用 `sumCount()` 方法，汇总 `baseCount` 和 `CounterCell[]` 中的计数。下面是 `sumCount()` 方法的源码：
+The relationship between `size()` and `isEmpty()` has also changed across `ConcurrentHashMap` versions. JDK 7 used segmented data structures and counters, while JDK 8 removed the segmented locking design and introduced a combination of `baseCount` and `CounterCell[]` counters.
+
+In JDK 8, both methods can consult a summed count. The following simplified source method illustrates the aggregation:
 
 ```java
 final long sumCount() {
@@ -70,13 +70,15 @@ final long sumCount() {
 }
 ```
 
-在并发环境下，`ConcurrentHashMap` 1.8 使用 `baseCount` 和 `CounterCell[]` 分散计数更新时的竞争，而不是在每个 `Node` 中保存节点数量。在 `ConcurrentHashMap` 1.7 中，元素数量存储在每个 `Segment` 中，`size()` 方法需要统计每个 `Segment` 的数量，而 `isEmpty()` 只需要找到第一个不为空的 `Segment` 即可。
+The counter cells spread updates across multiple locations to reduce contention. Under concurrent mutation, such size and emptiness observations are snapshots rather than a guarantee that the map will remain unchanged after the call.
 
-## 集合转 Map
+## Converting a collection to a Map
 
-《阿里巴巴 Java 开发手册》的描述如下：
+The Alibaba Java Development Manual highlights a common `Collectors.toMap()` pitfall:
 
-> **在使用 `java.util.stream.Collectors` 类的 `toMap()` 方法转为 `Map` 集合时，一定要注意当 value 为 null 时会抛 NPE 异常。**
+> **A null value produced by a value mapper can cause a `NullPointerException`.**
+
+Consider a `Person` whose phone number is `null`:
 
 ```java
 class Person {
@@ -88,13 +90,13 @@ class Person {
 List<Person> bookList = new ArrayList<>();
 bookList.add(new Person("jack","18163138123"));
 bookList.add(new Person("martin",null));
-// 空指针异常
+// Throws NullPointerException
 bookList.stream().collect(Collectors.toMap(Person::getName, Person::getPhoneNumber));
 ```
 
-下面我们来解释一下原因。
+Why can the collection fail?
 
-首先，我们来看 `java.util.stream.Collectors` 类的 `toMap()` 方法，可以看到其内部调用了 `Map` 接口的 `merge()` 方法。
+In the illustrated JDK implementation, the `Collectors.toMap()` accumulator calls `Map.merge()` to combine mappings. Other JDK versions may use an explicit non-null check, but the practical requirement remains: **do not expect `Collectors.toMap()` to accept null values**.
 
 ```java
 public static <T, K, U, M extends Map<K, U>>
@@ -109,9 +111,7 @@ Collector<T, ?, M> toMap(Function<? super T, ? extends K> keyMapper,
 }
 ```
 
-`Map` 接口的 `merge()` 方法如下，这个方法是接口中的默认实现。
-
-> 如果你还不了解 Java 8 新特性的话，请看这篇文章：[《Java8 新特性总结》](https://mp.weixin.qq.com/s/ojyl7B6PiHaTWADqmUq2rw)。
+The `Map.merge()` default method is shown below. See also this [Java 8 features introduction](https://mp.weixin.qq.com/s/ojyl7B6PiHaTWADqmUq2rw).
 
 ```java
 default V merge(K key, V value,
@@ -130,7 +130,7 @@ default V merge(K key, V value,
 }
 ```
 
-`merge()` 方法会先调用 `Objects.requireNonNull()` 方法判断 value 是否为空。
+The method checks that the incoming value is non-null with `Objects.requireNonNull()`:
 
 ```java
 public static <T> T requireNonNull(T obj) {
@@ -140,51 +140,46 @@ public static <T> T requireNonNull(T obj) {
 }
 ```
 
-> `Collectors` 也提供了无需 mergeFunction 的 `toMap()` 方法，但此时若出现 key 冲突，则会抛出 `duplicateKeyException` 异常，因此强烈建议使用 `toMap()` 方法必填 mergeFunction。
+**Duplicate keys are a separate issue.** The two-argument `Collectors.toMap(keyMapper, valueMapper)` overload throws `IllegalStateException` if duplicate keys are produced. Supply a merge function **when duplicates are expected** and decide explicitly how to resolve them; it is not necessary to supply a merge function in every use case.
 
-## 集合遍历
+## Iterating over collections
 
-《阿里巴巴 Java 开发手册》的描述如下：
+The Alibaba Java Development Manual warns against directly modifying many collections inside an enhanced `for` loop:
 
-> **不要在 foreach 循环里进行元素的 `remove/add` 操作。remove 元素请使用 `Iterator` 方式，如果并发操作，需要对 `Iterator` 对象加锁。**
+> **Avoid calling the collection's structural `add()` or `remove()` methods while traversing it with a fail-fast iterator. Use the iterator's supported `remove()` or an appropriate collection API instead.**
 
-需要注意的是，仅对 `Iterator` 对象加锁并不能阻止其他线程修改集合。以 `Collections.synchronizedXxx()` 返回的同步包装器为例，遍历时应当同步包装后的集合对象，并确保所有访问都通过该包装器完成。
+An enhanced `for` loop generally uses an `Iterator`. When an ordinary fail-fast iterator detects unexpected structural changes, it may throw `ConcurrentModificationException`—even if the mutation happened on the **same thread**.
 
-通过反编译你会发现 foreach 语法底层其实还是依赖 `Iterator`。不过， `remove/add` 操作直接调用的是集合自己的方法，而不是 `Iterator` 的 `remove/add` 方法
+Fail-fast detection is a best-effort debugging aid, not a thread-safety guarantee. See [this fail-fast explanation](https://www.cnblogs.com/54chensongxia/p/12470446.html).
 
-这就导致 `Iterator` 莫名其妙地发现自己有元素被 `remove/add`，然后，它就会抛出一个 `ConcurrentModificationException` 来提示用户发生了并发修改异常。这就是单线程状态下产生的 **fail-fast 机制**。
+**Concurrent traversal requires its own rules.** Locking only an `Iterator` object does not prevent a different thread from modifying the underlying collection. For a collection returned by `Collections.synchronizedList()` or similar wrappers, synchronize on the **wrapper collection** for the entire iteration and make sure all other accesses consistently use that wrapper.
 
-> **fail-fast 机制**：多个线程对 fail-fast 集合进行修改的时候，可能会抛出 `ConcurrentModificationException`。 即使是单线程下也有可能会出现这种情况，上面已经提到过。
->
-> 相关阅读：[什么是 fail-fast](https://www.cnblogs.com/54chensongxia/p/12470446.html)。
-
-Java8 开始，可以使用 `Collection#removeIf()` 方法删除满足特定条件的元素，如
+Java 8 added `Collection.removeIf()`, which can remove matching elements through the collection's supported iteration mechanism:
 
 ```java
 List<Integer> list = new ArrayList<>();
 for (int i = 1; i <= 10; ++i) {
     list.add(i);
 }
-list.removeIf(filter -> filter % 2 == 0); /* 删除list中的所有偶数 */
+list.removeIf(filter -> filter % 2 == 0); /* Remove all even numbers */
 System.out.println(list); /* [1, 3, 5, 7, 9] */
 ```
 
-除了上面介绍的直接使用 `Iterator` 进行遍历操作之外，你还可以：
+Other options include:
 
-- 使用普通的 for 循环
-- 根据场景使用支持快照迭代或弱一致性迭代的集合类。例如，`CopyOnWriteArrayList` 的迭代器基于快照，`ConcurrentHashMap` 的迭代器是弱一致的。
-- ……
+- An indexed `for` loop when index semantics are appropriate; adjust indexes carefully if removing elements.
+- Collections designed for concurrent access, such as `CopyOnWriteArrayList` (snapshot iterators) or `ConcurrentHashMap` (weakly consistent iterators). Their iterator semantics differ.
 
-## 集合去重
+## Removing duplicates from a collection
 
-《阿里巴巴 Java 开发手册》的描述如下：
+The Alibaba Java Development Manual recommends taking advantage of a `Set` when deduplicating values:
 
-> **可以利用 `Set` 元素唯一的特性，可以快速对一个集合进行去重操作，避免使用 `List` 的 `contains()` 进行遍历去重或者判断包含操作。**
+> **A `Set` can remove duplicates without repeatedly searching through a `List` using `contains()`.**
 
-这里我们以 `HashSet` 和 `ArrayList` 为例说明。
+Compare these approaches using `HashSet` and `ArrayList`:
 
 ```java
-// Set 去重代码示例
+// Deduplication using Set
 public static <T> Set<T> removeDuplicateBySet(List<T> data) {
 
     if (CollectionUtils.isEmpty(data)) {
@@ -193,7 +188,7 @@ public static <T> Set<T> removeDuplicateBySet(List<T> data) {
     return new HashSet<>(data);
 }
 
-// List 去重代码示例
+// Deduplication using List
 public static <T> List<T> removeDuplicateByList(List<T> data) {
 
     if (CollectionUtils.isEmpty(data)) {
@@ -211,9 +206,9 @@ public static <T> List<T> removeDuplicateByList(List<T> data) {
 
 ```
 
-两者的核心差别在于 `contains()` 方法的实现。
+The important difference is the implementation of `contains()`.
 
-`HashSet` 的 `contains()` 方法底部依赖的 `HashMap` 的 `containsKey()` 方法，时间复杂度接近于 O（1）（没有出现哈希冲突的时候为 O（1））。
+`HashSet.contains()` delegates to `HashMap.containsKey()`, providing expected O(1) lookup with suitable hash distributions and properly implemented `equals()` and `hashCode()`.
 
 ```java
 private transient HashMap<E,Object> map;
@@ -222,9 +217,9 @@ public boolean contains(Object o) {
 }
 ```
 
-我们有 N 个元素插入进 Set 中，那时间复杂度就接近是 O (n)。
+Adding `n` values to a `HashSet` is therefore expected O(n) overall, although worst-case behavior and rehashing costs depend on collisions and implementation details.
 
-`ArrayList` 的 `contains()` 方法是通过遍历所有元素的方法来做的，时间复杂度接近是 O(n)。
+`ArrayList.contains()` searches sequentially and takes O(n) time per lookup:
 
 ```java
 public boolean contains(Object o) {
@@ -245,13 +240,13 @@ public int indexOf(Object o) {
 
 ```
 
-## 集合转数组
+## Converting a collection to an array
 
-《阿里巴巴 Java 开发手册》的描述如下：
+The Alibaba Java Development Manual recommends the typed `toArray(T[] array)` overload:
 
-> **使用集合转数组的方法，必须使用集合的 `toArray(T[] array)`，传入的是类型完全一致、长度为 0 的空数组。**
+> **Pass an array of the intended element type, often a zero-length array, to obtain a correctly typed result.**
 
-`toArray(T[] array)` 方法的参数是一个泛型数组，如果 `toArray` 方法中没有传递任何参数的话返回的是 `Object` 类 型数组。
+The no-argument `toArray()` returns `Object[]`, whereas `toArray(T[] array)` returns an array with the appropriate runtime component type. For example:
 
 ```java
 String [] s= new String[]{
@@ -259,80 +254,78 @@ String [] s= new String[]{
 };
 List<String> list = Arrays.asList(s);
 Collections.reverse(list);
-//没有指定类型的话会报错
+// The array type is specified to avoid a type mismatch
 s=list.toArray(new String[0]);
 ```
 
-由于 JVM 优化，`new String[0]` 作为 `Collection.toArray()` 方法的参数现在使用更好，`new String[0]` 就是起一个模板的作用，指定了返回数组的类型，0 是为了节省空间，因为它只是为了说明返回的类型。详见：<https://shipilev.net/blog/2016/arrays-wisdom-ancients/>
+A zero-length array such as `new String[0]` acts as a type template. Performance trade-offs between an empty array and an appropriately sized destination can depend on the JVM and workload; prefer clarity unless measurement shows a material difference. See [Arrays of the Ancients](https://shipilev.net/blog/2016/arrays-wisdom-ancients/).
 
-## 数组转集合
+## Converting an array to a collection
 
-《阿里巴巴 Java 开发手册》的描述如下：
+The Alibaba Java Development Manual warns:
 
-> **使用工具类 `Arrays.asList()` 把数组转换成集合时，不能使用其修改集合相关的方法， 它的 `add/remove/clear` 方法会抛出 `UnsupportedOperationException` 异常。**
+> **`Arrays.asList()` returns a fixed-size, array-backed list. Its `add()`, `remove()`, and `clear()` operations cannot change the size and generally throw `UnsupportedOperationException`.**
 
-我在之前的一个项目中就遇到一个类似的坑。
-
-`Arrays.asList()` 在平时开发中还是比较常见的，我们可以使用它将一个数组转换为一个 `List` 集合。
+The method is convenient for exposing an array as a `List`, but its behavior is different from an ordinary mutable `java.util.ArrayList`.
 
 ```java
 String[] myArray = {"Apple", "Banana", "Orange"};
 List<String> myList = Arrays.asList(myArray);
-//上面两个语句等价于下面一条语句
+// Alternative expression with the same elements
 List<String> myList = Arrays.asList("Apple","Banana", "Orange");
 ```
 
-JDK 源码对于这个方法的说明：
+The JDK documentation describes the returned list as fixed-size, backed by the supplied array, serializable, and implementing `RandomAccess`:
 
 ```java
 /**
-  *返回由指定数组支持的固定大小的列表。此方法作为基于数组和基于集合的API之间的桥梁，
-  * 与 Collection.toArray()结合使用。返回的List是可序列化并实现RandomAccess接口。
+  * Returns a fixed-size list backed by the specified array, bridging array and collection APIs.
+  * Can be used with Collection.toArray(); the List is serializable and implements RandomAccess.
   */
 public static <T> List<T> asList(T... a) {
     return new ArrayList<>(a);
 }
 ```
 
-下面我们来总结一下使用注意事项。
+There are several important pitfalls.
 
-**1、`Arrays.asList()` 不会将基本类型数组自动装箱并展开为列表元素。**
+**1. A primitive array becomes a single element rather than being automatically boxed element by element.**
 
 ```java
 int[] myArray = {1, 2, 3};
 List myList = Arrays.asList(myArray);
 System.out.println(myList.size());//1
-System.out.println(myList.get(0));//数组地址值
-System.out.println(myList.get(1));//报错：ArrayIndexOutOfBoundsException
+System.out.println(myList.get(0));// The primitive array reference
+System.out.println(myList.get(1));// Throws ArrayIndexOutOfBoundsException
 int[] array = (int[]) myList.get(0);
 System.out.println(array[0]);//1
 ```
 
-当传入一个原生数据类型数组时，`Arrays.asList()` 的真正得到的参数就不是数组中的元素，而是数组对象本身！此时 `List` 的唯一元素就是这个数组，这也就解释了上面的代码。
+When passing an `int[]` to `Arrays.asList()`, the varargs argument can be inferred as the primitive array itself. The resulting list has one element: the original array.
 
-我们使用包装类型数组就可以解决这个问题。
+To obtain a list of boxed integers, use an `Integer[]` or a primitive stream with `boxed()`.
 
 ```java
 Integer[] myArray = {1, 2, 3};
 ```
 
-**2、使用集合的修改方法: `add()`、`remove()`、`clear()` 会抛出异常。**
+**2. Structural modifications such as `add()`, `remove()`, and `clear()` are unsupported.**
 
 ```java
 List myList = Arrays.asList(1, 2, 3);
-myList.add(4);//运行时报错：UnsupportedOperationException
-myList.remove(1);//运行时报错：UnsupportedOperationException
-myList.clear();//运行时报错：UnsupportedOperationException
+myList.add(4);// Throws UnsupportedOperationException at runtime
+myList.remove(1);// Throws UnsupportedOperationException at runtime
+myList.clear();// Throws UnsupportedOperationException at runtime
 ```
 
-`Arrays.asList()` 方法返回的并不是 `java.util.ArrayList`，而是 `java.util.Arrays` 的一个内部类，这个内部类并没有实现集合的修改方法或者说并没有重写这些方法。
+The returned implementation is `java.util.Arrays$ArrayList`, **not** `java.util.ArrayList`. It has a fixed size: calling `set(index, value)` is supported and also updates the backing array, while operations that change the list's size are unsupported.
 
 ```java
 List myList = Arrays.asList(1, 2, 3);
 System.out.println(myList.getClass());//class java.util.Arrays$ArrayList
 ```
 
-下图是 `java.util.Arrays$ArrayList` 的简易源码，我们可以看到这个类重写的方法有哪些。
+The following source excerpt illustrates which operations `Arrays$ArrayList` overrides:
 
 ```java
   private static class ArrayList<E> extends AbstractList<E>
@@ -377,7 +370,7 @@ System.out.println(myList.getClass());//class java.util.Arrays$ArrayList
     }
 ```
 
-我们再看一下 `java.util.AbstractList` 的 `add/remove/clear` 方法就知道为什么会抛出 `UnsupportedOperationException` 了。
+The inherited `AbstractList` methods help explain why unsupported structural changes throw an exception:
 
 ```java
 public E remove(int index) {
@@ -403,11 +396,11 @@ protected void removeRange(int fromIndex, int toIndex) {
 }
 ```
 
-**那我们如何将数组转换为 `List`？**
+**How can we convert an array to a regular mutable List?**
 
-下面的方法返回的列表不一定可修改；如果需要增删元素，可以使用 `new ArrayList<>(Arrays.asList(array))` 创建可变列表。
+Different conversion approaches have different mutability guarantees. If you need a resizable list, the simplest choice is often `new ArrayList<>(Arrays.asList(array))`.
 
-1、手动实现工具类
+**1. Write a small helper:**
 
 ```java
 //JDK1.5+
@@ -425,32 +418,32 @@ Integer [] myArray = { 1, 2, 3 };
 System.out.println(arrayToList(myArray).getClass());//class java.util.ArrayList
 ```
 
-2、最简便的方法
+**2. Use the ArrayList copy constructor:**
 
 ```java
 List list = new ArrayList<>(Arrays.asList("a", "b", "c"))
 ```
 
-3、使用 Java8 的 `Stream`（推荐）
+**3. Use Java 8 streams:**
 
 ```java
 Integer [] myArray = { 1, 2, 3 };
 List myList = Arrays.stream(myArray).collect(Collectors.toList());
-//基本类型也可以实现转换（依赖boxed的装箱操作）
+// Primitive streams can be boxed before collecting
 int [] myArray2 = { 1, 2, 3 };
 List myList = Arrays.stream(myArray2).boxed().collect(Collectors.toList());
 ```
 
-4、使用 Guava
+**4. Use Guava:**
 
-对于不可变集合，你可以使用[`ImmutableList`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/ImmutableList.java)类及其[`of()`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/ImmutableList.java#L101)与[`copyOf()`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/ImmutableList.java#L225)工厂方法：（参数不能为空）
+For immutable collections, Guava's [`ImmutableList`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/ImmutableList.java) provides [`of()`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/ImmutableList.java#L101) and [`copyOf()`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/ImmutableList.java#L225). Its immutable lists reject `null` elements.
 
 ```java
 List<String> il = ImmutableList.of("string", "elements");  // from varargs
 List<String> il = ImmutableList.copyOf(aStringArray);      // from array
 ```
 
-对于可变集合，你可以使用[`Lists`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/Lists.java)类及其[`newArrayList()`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/Lists.java#L87)工厂方法：
+For mutable lists, Guava's [`Lists`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/Lists.java) provides the [`newArrayList()`](https://github.com/google/guava/blob/master/guava/src/com/google/common/collect/Lists.java#L87) factory:
 
 ```java
 List<String> l1 = Lists.newArrayList(anotherListOrCollection);    // from collection
@@ -458,25 +451,25 @@ List<String> l2 = Lists.newArrayList(aStringArray);               // from array
 List<String> l3 = Lists.newArrayList("or", "string", "elements"); // from varargs
 ```
 
-5、使用 Apache Commons Collections
+**5. Use Apache Commons Collections:**
 
 ```java
 List<String> list = new ArrayList<String>();
 CollectionUtils.addAll(list, str);
 ```
 
-6、使用 Java 9 的 `List.of()` 方法创建不可修改的列表
+**6. Use Java 9's `List.of()` for an unmodifiable list:**
 
-`List.of()` 返回的不是可变的 `ArrayList`。对它调用 `add()`、`remove()` 或 `set()` 等修改方法都会抛出 `UnsupportedOperationException`。与 `Arrays.asList()` 不同，它也不支持替换元素，并且不允许包含 `null` 元素，否则创建时会抛出 `NullPointerException`。
+`List.of()` returns an unmodifiable collection: `add()`, `remove()`, and `set()` are unsupported, and `null` elements are rejected. Unlike `Arrays.asList()`, it does not expose a mutable fixed-size view backed by the source array.
 
 ```java
 Integer[] array = {1, 2, 3};
 List<Integer> list = List.of(array);
-// list.add(4);    // 抛出 UnsupportedOperationException
-// list.set(0, 4); // 抛出 UnsupportedOperationException
+// list.add(4);    // Throws UnsupportedOperationException
+// list.set(0, 4); // Throws UnsupportedOperationException
 ```
 
-如果需要可变列表，可以复制到 `ArrayList` 中：
+To obtain a mutable copy, construct an `ArrayList`:
 
 ```java
 List<Integer> mutableList = new ArrayList<>(list);

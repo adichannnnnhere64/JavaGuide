@@ -1,0 +1,286 @@
+{
+  "schemaVersion": 1,
+  "sourceRepository": "https://github.com/Snailclimb/JavaGuide",
+  "destinationRepository": "https://github.com/adichannnnnhere64/JavaGuide",
+  "strategy": "Preserve the original docs/ paths. Record each translated Markdown document and its source commit when reviewed; do not mark untranslated content as complete.",
+  "defaultLanguage": "en-US",
+  "status": "in-progress",
+  "files": {
+    "docs/README.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/README.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "8e8a9404288b1f715896259a5a632ae08f79928e"
+    },
+    "docs/java/README.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/README.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "5f16c193222a882fb39e73e38ced0eb2b547a93a"
+    },
+    "docs/java/basis/README.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/README.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "3ce9a23c83fa71ee1bee57432d0fb62d8f77cc5e"
+    },
+    "docs/java/collection/README.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/README.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "91f0404eefce729092b8033afc71dd136a2f063a"
+    },
+    "docs/java/concurrent/README.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/concurrent/README.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "2a1db685e6c3351f0d6b1416ae918d385ad70d0a"
+    },
+    "docs/java/jvm/README.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/jvm/README.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "dfd5e0c054129f275afdf22d527df29b2b8cc168"
+    },
+    "docs/java/basis/why-there-only-value-passing-in-java.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/why-there-only-value-passing-in-java.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "23994e35a6074a82ef1522ced6c53e28d8b9fc1d"
+    },
+    "docs/java/basis/money-long-vs-bigdecimal.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/money-long-vs-bigdecimal.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "16d580df5f42fdc1e59f78a4fd0cd8e370a5d8ee"
+    },
+    "docs/java/basis/reflection.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/reflection.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "851f91956323d2b98d582d2e5b1b89413b576147"
+    },
+    "docs/java/basis/java-keyword-summary.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/java-keyword-summary.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "2ea61d1ab9d8e0eea176cc4725b37ed3c746fe3c"
+    },
+    "docs/java/basis/bigdecimal.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/bigdecimal.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "0367d1b35de5fb58a977a3abbb86baeda778cd2b"
+    },
+    "docs/java/basis/java-basic-questions-03.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/java-basic-questions-03.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "49d7cb2e7b7bcd5c00abecb78d8b52e8db060690"
+    },
+    "docs/java/basis/generics-and-wildcards.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/generics-and-wildcards.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "17b9c982a6280689d230029c076eae7dbe8c7670"
+    },
+    "docs/java/basis/serialization.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/serialization.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "04470673a6f878ff982840ca89cfc5b6118ea293"
+    },
+    "docs/java/io/README.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/io/README.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "67ccddc069890b7ea91c2572bee0eb741c73e0f5"
+    },
+    "docs/java/new-features/README.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/new-features/README.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "e0b914780ce6287de2d15f7e4faf8a7f35e2f468"
+    },
+    "docs/java/new-features/java10.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/new-features/java10.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "4db93b083f81a9ad2841f7a8fb2d95db43d2a109"
+    },
+    "docs/java/new-features/java11.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/new-features/java11.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "ad1fe00f29f08db49e8ea795c9449aa703118f6a"
+    },
+    "docs/java/io/io-model.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/io/io-model.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "ba352e3d829f59f82b218fe4a520b405e8b06128"
+    },
+    "docs/java/basis/java-basic-questions-02.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/java-basic-questions-02.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "70a08afe8bbe258c710a865f0e06acb06e536563"
+    },
+    "docs/java/basis/java-basic-questions-01.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/java-basic-questions-01.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "feef8f0361c9e346bca7a89c5f4bbb748fc494bc"
+    },
+    "docs/java/collection/copyonwritearraylist-source-code.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/copyonwritearraylist-source-code.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "e05d3e789595565d607858ca74d0e0e64ecd0379"
+    },
+    "docs/java/collection/delayqueue-source-code.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/delayqueue-source-code.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "37fadfbbbede35c3ecf743af92b4ad5d217179ae"
+    },
+    "docs/java/collection/linkedlist-source-code.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/linkedlist-source-code.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "6f024f4ff297f06c961cb403b36ad79997b001b3"
+    },
+    "docs/java/collection/java-collection-precautions-for-use.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/java-collection-precautions-for-use.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "d0dd4311dab09a525f8b324585a52814c1ef54e8"
+    },
+    "docs/java/collection/java-collection-questions-01.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/java-collection-questions-01.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "ba617ba6e30c8575679b2d4a01dc476aa3cc65a2"
+    },
+    "docs/java/collection/java-collection-questions-02.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/java-collection-questions-02.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "ac2bca5a52ab6ecd7cd73dce2b00cb438da8a207"
+    },
+    "docs/java/collection/priorityqueue-source-code.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/priorityqueue-source-code.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "c3cd5c5a5a84f0c2a1640d5b5a0973f27b9d6609"
+    },
+    "docs/java/new-features/java18.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/new-features/java18.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "5abd74a456b77e12875a2936564553a0178d0da7"
+    },
+    "docs/java/new-features/java16.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/new-features/java16.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "826a7e3842f68d3e90bf035674f7d0ef1b3df5d1"
+    },
+    "docs/java/collection/arraylist-source-code.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/arraylist-source-code.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "8fcfdab1e06908c7b3f28ee1f54944eb34b55b0c"
+    },
+    "docs/java/new-features/java9.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/new-features/java9.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "bda02b249221c8fdf67e95b07c415779bae8f391"
+    },
+    "docs/java/collection/hashmap-source-code.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/hashmap-source-code.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "d0475397f186a1f00c6bf4f50e482132e814afee"
+    },
+    "docs/java/collection/concurrent-hash-map-source-code.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/concurrent-hash-map-source-code.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "06e2151d7bd6f44cb7a0b18b85a400bff7c8581e"
+    }
+  },
+  "rules": [
+    "Preserve code blocks, commands, links, images, and attribution.",
+    "Do not shorten technical explanations.",
+    "Validate links, Markdown, terminology, and the VuePress build before merging.",
+    "Mark each completed translation with its actual upstream source revision."
+  ],
+  "navigation": {
+    "status": "translated-draft",
+    "files": [
+      "docs/.vuepress/navbar.ts",
+      "docs/.vuepress/sidebar/index.ts",
+      "docs/.vuepress/sidebar/constants.ts",
+      "docs/.vuepress/sidebar/about-the-author.ts",
+      "docs/.vuepress/sidebar/ai.ts",
+      "docs/.vuepress/sidebar/ai-coding.ts",
+      "docs/.vuepress/sidebar/books.ts",
+      "docs/.vuepress/sidebar/cs-basics.ts",
+      "docs/.vuepress/sidebar/high-quality-technical-articles.ts",
+      "docs/.vuepress/sidebar/open-source-project.ts",
+      "docs/.vuepress/sidebar/roadmap.ts",
+      "docs/.vuepress/sidebar/zhuanlan.ts",
+      "docs/.vuepress/theme.ts"
+    ],
+    "remaining": []
+  },
+  "note": "34 English draft Markdown pages tracked. Major Collections source guides including ArrayList, LinkedList, HashMap, ConcurrentHashMap, CopyOnWriteArrayList and DelayQueue have English drafts. More collections, concurrency, JVM, Java release and unrelated documentation remain untranslated; final editorial review and VuePress build validation remain.",
+  "validation": {
+    "markdownStructure": "source/translation code-fence parity verified for the two translated full articles",
+    "originalLinks": "all source Markdown link destinations preserved across seven translated Java pages",
+    "chineseProse": "no Chinese characters found in the eight tracked translated pages",
+    "automatedChecks": "scripts/validate-translations.mjs and .github/workflows/english-translation-ci.yml added",
+    "vuepressBuild": "Full build not verified for newest commits",
+    "internalLinkResolution": "CI docs test passed on b2df6ac9; latest commits need fresh check",
+    "technicalReview": "pending",
+    "review": "pending",
+    "latestContentQA": "Newly completed ArrayList (16 headings, 46 code fences), Java 9 (15 headings, 28 fences), HashMap (10 headings, 24 fences), and ConcurrentHashMap (17 headings, 22 fences) English translations. Each retains all source links and images and has no CJK characters.",
+    "build": "Awaiting CI on current branch head"
+  }
+}
