@@ -603,30 +603,28 @@ abstract class AbstractStringBuilder implements Appendable, CharSequence {
 }
 ```
 
-**线程安全性**
+**Thread safety**
 
-`String` 中的对象是不可变的，也就可以理解为常量，线程安全。`AbstractStringBuilder` 是 `StringBuilder` 与 `StringBuffer` 的公共父类，定义了一些字符串的基本操作，如 `expandCapacity`、`append`、`insert`、`indexOf` 等公共方法。`StringBuffer` 对方法加了同步锁或者对调用的方法加了同步锁，所以是线程安全的。`StringBuilder` 并没有对方法进行加同步锁，所以是非线程安全的。
+`String` is immutable, so its state cannot be changed by another thread after construction. Both `StringBuilder` and `StringBuffer` inherit methods such as `append()`, `insert()`, and `indexOf()` from `AbstractStringBuilder`. However, their synchronization approaches differ:
+
+- **`StringBuffer`:** many of its operations are synchronized, which provides method-level thread safety at some performance cost. A sequence of separate method calls is not automatically atomic.
+- **`StringBuilder`:** its methods are not synchronized and it is generally more efficient in single-threaded use, but the same builder should not be mutated concurrently without external synchronization.
 
 <img src="https://oss.javaguide.cn/github/javaguide/java/basis/stringbuffer-methods.png" style="zoom:50%;" />
 
-**性能**
+**Performance**
 
-两者的性能差异主要来源于线程安全机制：
+`StringBuffer` has synchronization overhead, while `StringBuilder` avoids that overhead. Actual differences depend on workload, JDK version, and JVM optimizations, including lock elimination. There is no universal percentage difference.
 
-- `StringBuffer` 的方法通常是同步的（线程安全），因此会带来一定的性能开销；
-- `StringBuilder` 没有同步开销（非线程安全），在单线程场景下通常具有更好的性能表现。
-  相同情况下使用 `StringBuilder` 相比使用 `StringBuffer` 仅能获得 10%~15% 左右的性能提升，但却要冒多线程不安全的风险。
-  另外，具体的性能差异并不是固定的，在现代 JVM 中由于锁优化（如锁消除），两者在某些场景下性能差距可能较小。
+**Which one should you use?**
 
-**对于三者使用的总结：**
+- Small amounts of text that do not need mutation: `String`.
+- Repeated text assembly in a single-threaded context: `StringBuilder`.
+- Shared mutable text buffers where individual method-level synchronization is necessary: `StringBuffer`. For multi-step operations, consider stronger coordination instead.
 
-- 操作少量的数据: 适用 `String`
-- 单线程操作字符串缓冲区下操作大量数据: 适用 `StringBuilder`
-- 多线程操作字符串缓冲区下操作大量数据: 适用 `StringBuffer`
+### ⭐️ Why is String immutable?
 
-### ⭐️ String 为什么是不可变的？
-
-`String` 类中使用 `final` 关键字修饰字符数组来保存字符串，~~所以 `String` 对象是不可变的。~~
+Java's `String` class has historically used a private final array to store its contents. ~~The array's final modifier alone makes the String immutable.~~
 
 ```java
 public final class String implements java.io.Serializable, Comparable<String>, CharSequence {
@@ -635,45 +633,40 @@ public final class String implements java.io.Serializable, Comparable<String>, C
 }
 ```
 
-> 🐛 修正：我们知道被 `final` 关键字修饰的类不能被继承，修饰的方法不能被重写，修饰的变量是基本数据类型则值不能改变，修饰的变量是引用类型则不能再指向其他对象。因此，`final` 关键字修饰的数组保存字符串并不是 `String` 不可变的根本原因，因为这个数组保存的字符串是可变的（`final` 修饰引用类型变量的情况）。
+> 🐛 **Correction:** `final` prevents a reference field from being reassigned, but it does not stop the referenced array's elements from being changed. Therefore, a final array reference alone cannot guarantee immutability.
 >
-> `String` 真正不可变有下面几点原因：
+> `String` is immutable in ordinary Java code because its internal storage is not exposed for mutation, its APIs preserve the string's contents, and the class is `final` so a subclass cannot undermine these guarantees.
 >
-> 1. 保存字符串的数组被 `final` 修饰且为私有的，并且 `String` 类没有提供/暴露修改这个字符串的方法。
-> 2. `String` 类被 `final` 修饰导致其不能被继承，进而避免了子类破坏 `String` 不可变。
+> Related discussion: [Why is String immutable?](https://www.zhihu.com/question/20618891/answer/114125846).
 >
-> 相关阅读：[如何理解 String 类型值的不可变？ - 知乎提问](https://www.zhihu.com/question/20618891/answer/114125846)
->
-> 补充（来自[issue 675](https://github.com/Snailclimb/JavaGuide/issues/675)）：在 Java 9 之后，`String`、`StringBuilder` 与 `StringBuffer` 的实现改用 `byte` 数组存储字符串。
+> **Java 9 update ([issue #675](https://github.com/Snailclimb/JavaGuide/issues/675)):** Java 9 introduced compact strings. The implementation uses `byte[]` storage instead of the earlier `char[]` representation. The following excerpt is illustrative, not a complete JDK class definition:
 >
 > ```java
-> public final class String implements java.io.Serializable,Comparable<String>, CharSequence {
->     // @Stable 注解表示变量最多被修改一次，称为“稳定的”。
+> public final class String implements java.io.Serializable, Comparable<String>, CharSequence {
 >     @Stable
 >     private final byte[] value;
 > }
 >
 > abstract class AbstractStringBuilder implements Appendable, CharSequence {
 >     byte[] value;
->
 > }
 > ```
 >
-> **Java 9 为何要将 `String` 的底层实现由 `char[]` 改成了 `byte[]` ?**
+> **Why did Java 9 replace the internal char[] with byte[]?**
 >
-> 新版的 String 内部支持两种编码方案：Latin-1 和 UTF-16。如果字符串中的所有字符都能用 Latin-1 表示，就使用 Latin-1；否则使用 UTF-16。汉字不在 Latin-1 的字符范围内。Latin-1 方案下，每个字符内容使用一个字节存储，相比原来的 `char[]` 可以节省一半的字符数据空间。
+> The string implementation can store characters using a Latin-1 representation when all of them fit in the Latin-1 range, or use a UTF-16 representation otherwise. Compact Latin-1 strings need one byte per character rather than two bytes per UTF-16 code unit.
 >
-> JDK 官方就说了绝大部分字符串对象只包含 Latin-1 可表示的字符。
+> The JDK team expected many real-world strings to be representable using Latin-1.
 >
 > ![](https://oss.javaguide.cn/github/javaguide/jdk9-string-latin1.png)
 >
-> 如果字符串包含 Latin-1 无法表示的字符（例如汉字），内部会使用 UTF-16，每个代码单元使用两个字节。
+> Strings containing characters not representable in Latin-1 use the UTF-16 representation; each UTF-16 code unit requires two bytes.
 >
-> 这是官方的介绍：<https://openjdk.java.net/jeps/254>。
+> Read the official proposal: <https://openjdk.java.net/jeps/254>.
 
-### ⭐️ 字符串拼接用“+” 还是 StringBuilder?
+### ⭐️ Should you concatenate strings with + or StringBuilder?
 
-Java 不支持用户自定义运算符重载，但语言规范为字符串连接专门定义了 `+` 和 `+=` 运算符。
+Java does not offer user-defined operator overloading, but the Java language explicitly supports `+` and `+=` for strings.
 
 ```java
 String str1 = "he";
@@ -682,13 +675,13 @@ String str3 = "world";
 String str4 = str1 + str2 + str3;
 ```
 
-上面的代码对应的字节码如下：
+The following bytecode corresponds to the previous Java 8 example:
 
 ![](https://oss.javaguide.cn/github/javaguide/java/image-20220422161637929.png)
 
-对于这里展示的 JDK 8 字节码，字符串“+”拼接被 `javac` 转换为 `StringBuilder.append()` 调用。JDK 9 起，`javac` 默认改用 `invokedynamic` 和 `StringConcatFactory`，因此不能把 `StringBuilder` 视为所有版本都必须采用的实现方式。
+In Java 8, `javac` usually compiled string concatenation with `+` to operations using `StringBuilder.append()`. Beginning with Java 9, `javac` ordinarily uses `invokedynamic` and `StringConcatFactory`, so it is incorrect to claim all Java versions must use `StringBuilder`.
 
-不过，在循环内使用“+”进行字符串的拼接的话，存在比较明显的缺陷：**编译器不会创建单个 `StringBuilder` 以复用，会导致创建过多的 `StringBuilder` 对象**。
+**Repeated concatenation inside a loop** is a different question. In some loops, repeatedly constructing strings using `+` can create needless temporary objects when a reusable builder would be more efficient.
 
 ```java
 String[] arr = {"he", "llo", "world"};
@@ -699,11 +692,11 @@ for (int i = 0; i < arr.length; i++) {
 System.out.println(s);
 ```
 
-`StringBuilder` 对象是在循环内部被创建的，这意味着每循环一次就会创建一个 `StringBuilder` 对象。
+The previous example creates a builder during repeated loop iterations, which may result in many short-lived objects.
 
 ![](https://oss.javaguide.cn/github/javaguide/java/image-20220422161320823.png)
 
-如果直接使用 `StringBuilder` 对象进行字符串拼接的话，就不会存在这个问题了。
+Using a `StringBuilder` created **outside** the loop can avoid repeated intermediate string construction in many common cases.
 
 ```java
 String[] arr = {"he", "llo", "world"};
@@ -716,88 +709,90 @@ System.out.println(s);
 
 ![](https://oss.javaguide.cn/github/javaguide/java/image-20220422162327415.png)
 
-如果你使用 IDEA 的话，IDEA 自带的代码检查机制也会提示你修改代码。
+IntelliJ IDEA can detect some inefficient concatenation patterns and suggest an alternative.
 
-在 JDK 9 中，字符串相加“+”改为用动态方法 `makeConcatWithConstants()` 来实现，通过提前分配空间从而减少了部分临时对象的创建。然而这种优化主要针对简单的字符串拼接，如： `a+b+c`。对于循环中的大量拼接操作，仍然会逐个动态分配内存（类似于两个两个 append 的概念），并不如手动使用 StringBuilder 来进行拼接效率高。这个改进是 JDK9 的 [JEP 280](https://openjdk.org/jeps/280) 提出的，关于这部分改进的详细介绍，推荐阅读这篇文章： [还在无脑用 StringBuilder？来重温一下字符串拼接吧](https://juejin.cn/post/7182872058743750715) 以及参考 [issue#2442](https://github.com/Snailclimb/JavaGuide/issues/2442)。
+Java 9's `invokedynamic`-based string concatenation improves the implementation of many ordinary expressions, such as `a + b + c`. It does not imply that repeated concatenation in a loop always becomes equivalent to manually reusing a builder. Benchmark representative workloads before choosing an implementation solely for speed.
 
-### String#equals() 和 Object#equals() 有何区别？
+This change is described in [JEP 280](https://openjdk.org/jeps/280). Related reading: [Revisiting StringBuilder and String Concatenation](https://juejin.cn/post/7182872058743750715) and [issue #2442](https://github.com/Snailclimb/JavaGuide/issues/2442).
 
-`String` 中的 `equals` 方法是被重写过的，比较的是 String 字符串的值是否相等。`Object` 的 `equals` 方法判断两个引用是否指向同一个对象。
+### How does String.equals() differ from Object.equals()?
 
-### ⭐️ 字符串常量池的作用了解吗？
+`Object.equals()` uses reference identity by default. `String` overrides it to compare the character content of two strings.
 
-**字符串常量池** 是 JVM 为了提升性能和减少内存消耗针对字符串（String 类）专门开辟的一块区域，主要目的是为了避免字符串的重复创建。
+### ⭐️ What is the string pool for?
+
+The **string pool** allows the JVM to reuse interned String objects with identical contents. It can reduce duplicate allocations and help avoid some memory overhead.
 
 ```java
-// 1.在字符串常量池中查询字符串对象 "ab"，如果没有则创建"ab"并放入字符串常量池
-// 2.将字符串对象 "ab" 的引用赋值给 aa
+// 1. Look up "ab" in the string pool; create and intern it if missing
+// 2. Assign the interned "ab" reference to aa
 String aa = "ab";
-// 直接返回字符串常量池中字符串对象 "ab"，赋值给引用 bb
+// Reuse the interned "ab" reference for bb
 String bb = "ab";
 System.out.println(aa==bb); // true
 ```
 
-更多关于字符串常量池的介绍可以看一下 [Java 内存区域详解](https://javaguide.cn/java/jvm/memory-area.html) 这篇文章。
+For more information, read the [JVM memory areas guide](https://javaguide.cn/java/jvm/memory-area.html).
 
-### ⭐️ String s1 = new String("abc");这句话创建了几个字符串对象？
+### ⭐️ How many String objects does new String("abc") create?
 
-先说答案：会创建 1 或 2 个字符串对象。
+The usual interview answer is **one or two String objects**, depending on whether the literal `"abc"` has already been interned.
 
-1. 字符串常量池中不存在 "abc"：会创建 2 个 字符串对象。一个在字符串常量池中，由 `ldc` 指令触发创建。一个在堆中，由 `new String()` 创建，并使用常量池中的 "abc" 进行初始化。
-2. 字符串常量池中已存在 "abc"：会创建 1 个 字符串对象。该对象在堆中，由 `new String()` 创建，并使用常量池中的 "abc" 进行初始化。
+1. If there is no interned `"abc"` yet, the JVM can first create the interned literal and then allocate the distinct object created by `new String()`: two objects.
+2. If `"abc"` is already interned, only the new object is needed.
 
-下面开始详细分析。
+The exact observation depends on when the class, constant pool, and literal are resolved, so this is an explanatory model rather than a precise object-allocation count for every JVM optimization.
 
-1、如果字符串常量池中不存在字符串对象 “abc”，那么它首先会在字符串常量池中创建字符串对象 "abc"，然后在堆内存中再创建其中一个字符串对象 "abc"。
-
-示例代码（JDK 1.8）：
+First, consider an example where the pooled literal has not previously been used (JDK 8):
 
 ```java
 String s1 = new String("abc");
 ```
 
-对应的字节码：
+Corresponding bytecode:
 
 ```java
-// 在堆内存中分配一个尚未初始化的 String 对象。
-// #2 是常量池中的一个符号引用，指向 java/lang/String 类。
-// 在类加载的解析阶段，这个符号引用会被解析成直接引用，即指向实际的 java/lang/String 类。
+// Allocate a new, uninitialized String instance on the heap.
+// #2 is a constant-pool symbolic reference to java/lang/String.
+// Class resolution links the symbolic reference to the actual class.
 0 new #2 <java/lang/String>
-// 复制栈顶的 String 对象引用，为后续的构造函数调用做准备。
-// 此时操作数栈中有两个相同的对象引用：一个用于传递给构造函数，另一个用于保持对新对象的引用，后续将其存储到局部变量表。
+// Duplicate the top reference to keep it available after construction.
+// Two identical references are now on the operand stack.
 3 dup
-// JVM 先检查字符串常量池中是否存在 "abc"。
-// 如果常量池中已存在 "abc"，则直接返回该字符串的引用；
-// 如果常量池中不存在 "abc"，则 JVM 会在常量池中创建该字符串字面量并返回它的引用。
-// 这个引用被压入操作数栈，用作构造函数的参数。
+// The JVM resolves the interned "abc" literal.
+// If "abc" is already interned, its reference is reused.
+// Otherwise, an interned String for "abc" becomes available.
+// Push the literal's reference onto the operand stack as a constructor argument.
 4 ldc #3 <abc>
-// 调用构造方法，使用从常量池中加载的 "abc" 初始化堆中的 String 对象
-// 新的 String 对象将包含与常量池中的 "abc" 相同的内容，但它是一个独立的对象，存储于堆中。
+// Invoke the constructor, initializing the new String from the literal.
+// The new heap String has the same content but a distinct identity.
 6 invokespecial #4 <java/lang/String.<init> : (Ljava/lang/String;)V>
-// 将堆中的 String 对象引用存储到局部变量表
+// Store the new heap object's reference in a local variable.
 9 astore_1
-// 返回，结束方法
+// Return from the method.
 10 return
 ```
 
-`ldc (load constant)` 指令的确是从常量池中加载各种类型的常量，包括字符串常量、整数常量、浮点数常量，甚至类引用等。对于字符串常量，`ldc` 指令的行为如下：
+The `ldc` instruction loads constants from a class's runtime constant pool, including string literals, numeric constants, and class literals.
 
-1. **从常量池加载字符串**：`ldc` 首先检查字符串常量池中是否已经有内容相同的字符串对象。
-2. **复用已有字符串对象**：如果字符串常量池中已经存在内容相同的字符串对象，`ldc` 会将该对象的引用加载到操作数栈上。
-3. **没有则创建新对象并加入常量池**：如果字符串常量池中没有相同内容的字符串对象，JVM 会在常量池中创建一个新的字符串对象，并将其引用加载到操作数栈中。
+When `ldc` refers to a string:
 
-2、如果字符串常量池中已存在字符串对象“abc”，则只会在堆中创建 1 个字符串对象“abc”。
+1. The JVM resolves the literal to its interned String object.
+2. If an appropriate pooled String already exists, its reference is reused.
+3. Otherwise, the JVM arranges for the corresponding interned String to exist and places its reference on the operand stack.
 
-示例代码（JDK 1.8）：
+Now consider a case where the literal `"abc"` is already in the pool. The next expression needs only the distinct object allocated by `new String("abc")`.
+
+Example (JDK 8):
 
 ```java
-// 字符串常量池中已存在字符串对象“abc”
+// An interned String for "abc" already exists.
 String s1 = "abc";
-// 下面这段代码只会在堆中创建 1 个字符串对象“abc”
+// This example allocates one additional String object for "abc".
 String s2 = new String("abc");
 ```
 
-对应的字节码：
+Corresponding bytecode:
 
 ```java
 0 ldc #2 <abc>
@@ -810,42 +805,41 @@ String s2 = new String("abc");
 13 return
 ```
 
-这里就不对上面的字节码进行详细注释了，7 这个位置的 `ldc` 命令不会在堆中创建新的字符串对象“abc”，这是因为 0 这个位置已经执行了一次 `ldc` 命令，已经在堆中创建过一次字符串对象“abc”了。7 这个位置执行 `ldc` 命令会直接返回字符串常量池中字符串对象“abc”对应的引用。
+In this second bytecode example, a later `ldc` for `"abc"` can reuse the String object resolved by an earlier `ldc` instruction. It does not have to create another pooled object with the same contents.
 
-### String#intern 方法有什么作用？
+### What does String.intern() do?
 
-`String.intern()` 是一个 `native`（本地） 方法，用来处理字符串常量池中的字符串对象引用。它的工作流程可以概括为以下两种情况：
+`String.intern()` is a native method on `String` that obtains a canonical pooled reference for the string's contents:
 
-1. **常量池中已有相同内容的字符串对象**：如果字符串常量池中已经有一个与调用 `intern()` 方法的字符串内容相同的 `String` 对象，`intern()` 方法会直接返回常量池中该对象的引用。
-2. **常量池中没有相同内容的字符串对象**：如果字符串常量池中还没有一个与调用 `intern()` 方法的字符串内容相同的对象，`intern()` 方法会将当前字符串对象的引用添加到字符串常量池中，并返回该引用。
+1. **An equal string is already interned:** `intern()` returns the existing pooled reference.
+2. **No equal string is interned:** `intern()` arranges for an equivalent string to be recorded in the pool and returns its canonical reference.
 
-总结：
+The precise implementation and object-reuse behavior depend on the JDK. For JDK 7 and later HotSpot, an existing string object can often become the canonical pooled object.
 
-- `intern()` 方法的主要作用是确保字符串引用在常量池中的唯一性。
-- 当调用 `intern()` 时，如果常量池中已经存在相同内容的字符串，则返回常量池中已有对象的引用；否则，将该字符串添加到常量池并返回其引用。
+**Summary:** `intern()` guarantees canonical references for equal string contents within the relevant JVM string pool. It does not make otherwise mutable types immutable.
 
-示例代码（JDK 1.8） :
+Example (JDK 8):
 
 ```java
-// s1 指向字符串常量池中的 "Java" 对象
+// s1 references the pooled "Java" String
 String s1 = "Java";
-// s2 也指向字符串常量池中的 "Java" 对象，和 s1 是同一个对象
+// s2 references the same pooled "Java" String
 String s2 = s1.intern();
-// 在堆中创建一个新的 "Java" 对象，s3 指向它
+// Create a distinct heap String for s3
 String s3 = new String("Java");
-// s4 指向字符串常量池中的 "Java" 对象，和 s1 是同一个对象
+// s4 references the same pooled String as s1
 String s4 = s3.intern();
-// s1 和 s2 指向的是同一个常量池中的对象
+// s1 and s2 refer to the same pooled object
 System.out.println(s1 == s2); // true
-// s3 指向堆中的对象，s4 指向常量池中的对象，所以不同
+// s3 refers to a new heap object; s4 refers to the pooled object
 System.out.println(s3 == s4); // false
-// s1 和 s4 都指向常量池中的同一个对象
+// s1 and s4 refer to the same pooled object
 System.out.println(s1 == s4); // true
 ```
 
-### String 类型的变量和常量做“+”运算时发生了什么？
+### What happens when String variables and constants are concatenated with +?
 
-先来看字符串不加 `final` 关键字拼接的情况（JDK1.8）：
+First, consider concatenation involving non-`final` variables in Java 8:
 
 ```java
 String str1 = "str";
@@ -858,70 +852,66 @@ System.out.println(str3 == str5);//true
 System.out.println(str4 == str5);//false
 ```
 
-> **注意**：比较 String 字符串的值是否相等，可以使用 `equals()` 方法。 `String` 中的 `equals` 方法是被重写过的。 `Object` 的 `equals` 方法判断两个引用是否指向同一个对象，而 `String` 的 `equals` 方法比较的是字符串的值是否相等。如果你使用 `==` 比较两个字符串是否相等的话，IDEA 还是提示你使用 `equals()` 方法替换。
+> **Reminder:** use `equals()` to compare String values, not `==`. `String.equals()` compares character contents; `Object.equals()` tests reference identity. IntelliJ IDEA may also recommend `equals()` when comparing String values.
 
 ![](https://oss.javaguide.cn/java-guide-blog/image-20210817123252441.png)
 
-**对于编译期可以确定值的字符串表达式，编译器会进行常量折叠，并把结果作为字符串常量写入 class 文件的常量池；对应的字符串对象在运行时被创建并驻留到字符串池中。**
+**When the compiler can determine an expression's String value at compile time, it can fold the expression into a constant.** The resulting constant is recorded in the class file and resolved to an interned String at runtime.
 
-在编译过程中，Javac 编译器（下文中统称为编译器）会进行一个叫做 **常量折叠(Constant Folding)** 的代码优化。《深入理解 Java 虚拟机》中是也有介绍到：
+The `javac` compiler performs an optimization known as **constant folding**, also described in *Understanding the Java Virtual Machine*:
 
 ![](https://oss.javaguide.cn/javaguide/image-20210817142715396.png)
 
-常量折叠会把常量表达式的值求出来作为常量嵌在最终生成的代码中，这是 Javac 编译器会对源代码做的极少量优化措施之一（代码优化几乎都在即时编译器中进行）。
+For example, `String str3 = "str" + "ing";` can be compiled as though it were `String str3 = "string";`.
 
-对于 `String str3 = "str" + "ing";` 编译器会给你优化成 `String str3 = "string";`。
+Not every expression can be folded. The expression must be a **compile-time constant expression** under Java's language rules. Relevant examples include:
 
-并不是所有的常量都会进行折叠，只有编译器在程序编译期就可以确定值的常量才可以：
+- Literal primitive values and string literals.
+- Some `final` primitive and String variables initialized with constant expressions.
+- Arithmetic and bitwise expressions over constants, and string concatenation of constant expressions.
 
-- 基本数据类型( `byte`、`boolean`、`short`、`char`、`int`、`float`、`long`、`double`)以及字符串常量。
-- `final` 修饰的基本数据类型和字符串变量
-- 字符串通过 “+”拼接得到的字符串、基本数据类型之间算数运算（加减乘除）、基本数据类型的位运算（<<、\>>、\>>>）
-
-**引用的值在程序编译期是无法确定的，编译器无法对其进行优化。**
-
-对象引用和“+”的字符串拼接方式，实际上是通过 `StringBuilder` 调用 `append()` 方法实现的，拼接完成之后调用 `toString()` 得到一个 `String` 对象。
+Expressions whose values depend on runtime object references or mutable variables are not compile-time constants. Runtime string concatenation is implemented using version-dependent mechanisms such as `StringBuilder` in Java 8 and `invokedynamic` / `StringConcatFactory` in newer JDKs.
 
 ```java
 String str4 = new StringBuilder().append(str1).append(str2).toString();
 ```
 
-我们在平时写代码的时候，尽量避免多个字符串对象拼接，因为这样会重新创建对象。如果需要改变字符串的话，可以使用 `StringBuilder` 或者 `StringBuffer`。
+When concatenating many values in a loop, avoid repeatedly creating intermediate strings when a reusable `StringBuilder` would be clearer and more efficient.
 
-不过，字符串使用 `final` 关键字声明之后，可以让编译器当做常量来处理。
+A `final` String variable initialized with a **compile-time constant expression** can itself be a constant variable and participate in compile-time folding.
 
-示例代码：
+Example:
 
 ```java
 final String str1 = "str";
 final String str2 = "ing";
-// 下面两个表达式其实是等价的
-String c = "str" + "ing";// 常量池中的对象
-String d = str1 + str2; // 常量池中的对象
+// The following two expressions are equivalent
+String c = "str" + "ing";// An interned string, if a constant expression
+String d = str1 + str2; // An interned string, if a constant expression
 System.out.println(c == d);// true
 ```
 
-被 `final` 关键字修饰之后的 `String` 会被编译器当做常量来处理，编译器在程序编译期就可以确定它的值，其效果就相当于访问常量。
+If a `final String` is initialized from a compile-time constant expression, the compiler knows its value and may fold subsequent constant expressions.
 
-如果，编译器在运行时才能知道其确切值的话，就无法对其优化。
+But `final` does **not** automatically imply a compile-time constant. If the initializer can only be evaluated at runtime, it cannot be folded in the same way.
 
-示例代码（`str2` 在运行时才能确定其值）：
+Example (where `str2` is determined at runtime):
 
 ```java
 final String str1 = "str";
 final String str2 = getStr();
-String c = "str" + "ing";// 常量池中的对象
-String d = str1 + str2; // 在堆上创建的新的对象
+String c = "str" + "ing";// An interned string, if a constant expression
+String d = str1 + str2; // A runtime-computed String object
 System.out.println(c == d);// false
 public static String getStr() {
       return "ing";
 }
 ```
 
-## 参考
+## References
 
-- 深入解析 String#intern：<https://tech.meituan.com/2014/03/06/in-depth-understanding-string-intern.html>
-- Java String 源码解读：<http://keaper.cn/2020/09/08/java-string-mian-mian-guan/>
-- R 大（RednaxelaFX）关于常量折叠的回答：<https://www.zhihu.com/question/55976094/answer/147302764>
+- [Understanding String.intern() in depth (Chinese)](https://tech.meituan.com/2014/03/06/in-depth-understanding-string-intern.html)
+- [Reading the Java String source (Chinese)](http://keaper.cn/2020/09/08/java-string-mian-mian-guan/)
+- [RednaxelaFX on constant folding (Chinese)](https://www.zhihu.com/question/55976094/answer/147302764)
 
 <!-- @include: @article-footer.snippet.md -->
