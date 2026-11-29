@@ -1,37 +1,37 @@
 ---
-title: Java 反射机制详解
-description: 深入讲解Java反射机制原理与应用：掌握Class、Method、Field核心API，理解反射在Spring、MyBatis等框架中的应用，学习动态代理实现。
+title: "Java Reflection: Concepts, APIs and Practical Examples"
+description: "Learn Java reflection through Class, Method and Field, including reflective access, use in Spring and MyBatis, dynamic proxies, advantages, risks and practical examples."
 category: Java
 tag:
-  - Java基础
+  - Java Fundamentals
 head:
   - - meta
     - name: keywords
-      content: Java反射,反射机制,Class类,Method方法,Field字段,动态代理,框架原理,运行时操作
+      content: "Java reflection,reflection API,Class,Method,Field,dynamic proxies,Spring,MyBatis,runtime introspection"
 ---
 
-## 何为反射？
+## What is reflection?
 
-如果说大家研究过框架的底层原理或者咱们自己写过框架的话，一定对反射这个概念不陌生。
+If you have studied how frameworks work internally—or have built a framework yourself—you have probably encountered the concept of **reflection**.
 
-反射之所以被称为框架的灵魂，主要是因为它赋予了我们在运行时分析类以及执行类中方法的能力。
+Reflection is often described as a foundational capability of frameworks because it allows programs to inspect classes and invoke their methods at runtime.
 
-通过反射可以获取类的字段、方法、构造器等信息，并在访问控制和模块边界允许的情况下进行调用或读写。不同 API 的范围也不同，例如 `getMethods()` 返回可访问的 public 方法，而 `getDeclaredMethods()` 返回当前类声明的方法但不包含继承方法。
+Through reflection, a program can inspect fields, methods and constructors, and, when access-control rules and module boundaries permit, invoke methods or read and modify fields. Different APIs have different scopes: for example, `getMethods()` returns public methods, including inherited ones, whereas `getDeclaredMethods()` returns methods declared directly by a class, excluding inherited methods.
 
-## 反射的应用场景了解么？
+## Where is reflection used?
 
-像咱们平时大部分时候都是在写业务代码，很少会接触到直接使用反射机制的场景。
+Most day-to-day application development involves business logic rather than direct calls to Java's reflection APIs.
 
-但是，这并不代表反射没有用。相反，正是因为反射，你才能这么轻松地使用各种框架。像 Spring/Spring Boot、MyBatis 等等框架中都大量使用了反射机制。
+However, reflection is one reason frameworks can provide such convenient features out of the box. Spring, Spring Boot, MyBatis and many other frameworks use reflection extensively.
 
-**这些框架中也大量使用了动态代理，而动态代理的实现也依赖反射。**
+**Dynamic proxies also play an important role in these frameworks, and JDK dynamic proxies use reflective invocation through the `Method` API.**
 
-比如下面是通过 JDK 实现动态代理的示例代码，其中就使用了反射类 `Method` 来调用指定的方法。
+The following example shows an invocation handler used with JDK dynamic proxies:
 
 ```java
 public class DebugInvocationHandler implements InvocationHandler {
     /**
-     * 代理类中的真实对象
+     * The actual target object behind the proxy.
      */
     private final Object target;
 
@@ -50,56 +50,60 @@ public class DebugInvocationHandler implements InvocationHandler {
 
 ```
 
-另外，像 Java 中的一大利器 **注解** 的实现也用到了反射。
+Java **annotations** are another important reflection use case.
 
-为什么你使用 Spring 的时候，一个 `@Component` 注解就声明了一个类为 Spring Bean 呢？为什么你通过一个 `@Value` 注解就读取到配置文件中的值呢？究竟是怎么起作用的呢？
+How does a Spring class annotated with `@Component` become a Spring bean? How can `@Value` inject a value from a configuration file?
 
-这些都是因为你可以基于反射分析类，然后获取到类/属性/方法/方法的参数上的注解。你获取到注解之后，就可以做进一步的处理。
+Frameworks can inspect classes, fields, methods and parameters at runtime, read their annotation metadata and perform the necessary processing. Reflection supplies the introspection and invocation mechanisms; the framework implements the behavior associated with the annotations.
 
-## 谈谈反射机制的优缺点
+## Advantages and disadvantages of reflection
 
-**优点**：可以让咱们的代码更加灵活、为各种框架提供开箱即用的功能提供了便利
+**Advantages:** Reflection makes code more flexible and enables frameworks to discover and interact with components without knowing all implementation types at compile time.
 
-**缺点**：让我们在运行时有了分析操作类的能力，这同样也增加了安全问题。比如可以无视泛型参数的安全检查（泛型参数的安全检查发生在编译时）。另外，反射的性能也要稍差点，不过，对于框架来说实际是影响不大的。相关阅读：[Java Reflection: Why is it so slow?](https://stackoverflow.com/questions/1392351/java-reflection-why-is-it-so-slow)
+**Disadvantages:** Reflective access adds complexity and can introduce risks if access is not controlled. Reflection can also bypass some assumptions made by compile-time generic type checking, since Java generics primarily use type erasure. Reflective operations may carry performance overhead compared with direct invocation, although the actual impact depends on workload, JVM optimizations and the framework's usage pattern.
 
-## 反射实战
+Related reading: [Java Reflection: Why is it so slow?](https://stackoverflow.com/questions/1392351/java-reflection-why-is-it-so-slow)
 
-### 获取 Class 对象的四种方式
+## Reflection in practice
 
-如果我们动态获取到这些信息，我们需要依靠 Class 对象。Class 类对象将一个类的方法、变量等信息告诉运行的程序。Java 提供了四种方式获取 Class 对象:
+### Four ways to obtain a Class object
 
-**1. 知道具体类的情况下可以使用：**
+To inspect a class dynamically, we need its `Class` object. The `Class` API exposes information about a type, including methods and fields. Java provides several ways to obtain it:
+
+**1. Use a class literal when the type is known at compile time:**
 
 ```java
 Class alunbarClass = TargetObject.class;
 ```
 
-这种方式适用于编译时已经知道具体类型的场景，获取类字面量本身不会触发类初始化。
+Obtaining a class literal by itself does not trigger class initialization.
 
-**2. 通过 `Class.forName()` 传入类的全路径获取：**
+**2. Use `Class.forName()` with the fully qualified class name:**
 
 ```java
 Class alunbarClass1 = Class.forName("cn.javaguide.TargetObject");
 ```
 
-**3. 通过对象实例 `instance.getClass()` 获取：**
+The one-argument form of `Class.forName()` normally initializes the named class.
+
+**3. Use `instance.getClass()` on an existing object:**
 
 ```java
 TargetObject o = new TargetObject();
 Class alunbarClass2 = o.getClass();
 ```
 
-**4. 通过类加载器 `xxxClassLoader.loadClass()` 传入类路径获取:**
+**4. Use `ClassLoader.loadClass()` with the fully qualified class name:**
 
 ```java
 ClassLoader.getSystemClassLoader().loadClass("cn.javaguide.TargetObject");
 ```
 
-通过类加载器获取 Class 对象不会进行初始化，意味着不进行包括初始化等一系列步骤，静态代码块和静态对象不会得到执行
+The usual `loadClass()` call loads the class without triggering initialization. In particular, it does not execute static initializers simply by loading the class.
 
-### 反射的一些基本操作
+### Basic reflection operations
 
-1. 创建一个我们要使用反射操作的类 `TargetObject`。
+1. First, define the `TargetObject` class we will inspect:
 
 ```java
 package cn.javaguide;
@@ -121,7 +125,7 @@ public class TargetObject {
 }
 ```
 
-2. 使用反射操作这个类的方法以及属性
+2. Use reflection to inspect and interact with its fields and methods:
 
 ```java
 package cn.javaguide;
@@ -133,12 +137,12 @@ import java.lang.reflect.Method;
 public class Main {
     public static void main(String[] args) throws ClassNotFoundException, NoSuchMethodException, IllegalAccessException, InstantiationException, InvocationTargetException, NoSuchFieldException {
         /**
-         * 获取 TargetObject 类的 Class 对象并且创建 TargetObject 类实例
+         * Get the Class object for TargetObject and create an instance.
          */
         Class<?> targetClass = Class.forName("cn.javaguide.TargetObject");
         TargetObject targetObject = (TargetObject) targetClass.getDeclaredConstructor().newInstance();
         /**
-         * 获取 TargetObject 类中定义的所有方法
+         * Get all methods declared directly by TargetObject.
          */
         Method[] methods = targetClass.getDeclaredMethods();
         for (Method method : methods) {
@@ -146,7 +150,7 @@ public class Main {
         }
 
         /**
-         * 获取指定方法并调用
+         * Find a public method by its name and parameter type, then invoke it.
          */
         Method publicMethod = targetClass.getDeclaredMethod("publicMethod",
                 String.class);
@@ -154,18 +158,18 @@ public class Main {
         publicMethod.invoke(targetObject, "JavaGuide");
 
         /**
-         * 获取指定参数并对参数进行修改
+         * Find the value field and modify it.
          */
         Field field = targetClass.getDeclaredField("value");
-        //为了对类中的参数进行修改我们取消安全检查
+        // Request access to a non-public field.
         field.setAccessible(true);
         field.set(targetObject, "JavaGuide");
 
         /**
-         * 调用 private 方法
+         * Invoke a private method.
          */
         Method privateMethod = targetClass.getDeclaredMethod("privateMethod");
-        //为了调用private方法我们取消安全检查
+        // Request access to a non-public method.
         privateMethod.setAccessible(true);
         privateMethod.invoke(targetObject);
     }
@@ -173,7 +177,7 @@ public class Main {
 
 ```
 
-输出内容：
+Output (the order of methods returned by `getDeclaredMethods()` is not guaranteed):
 
 ```plain
 publicMethod
@@ -182,11 +186,14 @@ I love JavaGuide
 value is JavaGuide
 ```
 
-**注意** : 有读者提到上面代码运行会抛出 `ClassNotFoundException` 异常，具体原因是你没有下面把这段代码的包名替换成自己创建的 `TargetObject` 所在的包。
-可以参考：<https://www.cnblogs.com/chanshuyi/p/head_first_of_reflection.html> 这篇文章。
+**Important:** If the example throws `ClassNotFoundException`, verify that the package and fully qualified class name match the location of your own `TargetObject` class.
+
+See also: [Introduction to Java Reflection](https://www.cnblogs.com/chanshuyi/p/head_first_of_reflection.html).
 
 ```java
 Class<?> targetClass = Class.forName("cn.javaguide.TargetObject");
 ```
+
+On Java 9 and later, strong module encapsulation may also prevent `setAccessible(true)` from opening non-public members across module boundaries. Such access may throw `InaccessibleObjectException`; a reflective call is not an unrestricted bypass of module security.
 
 <!-- @include: @article-footer.snippet.md -->
