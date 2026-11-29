@@ -229,6 +229,20 @@
       "sourcePath": "docs/java/new-features/java9.md",
       "sourceRevision": "a67570a0",
       "sourceBlobSha": "bda02b249221c8fdf67e95b07c415779bae8f391"
+    },
+    "docs/java/collection/hashmap-source-code.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/hashmap-source-code.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "d0475397f186a1f00c6bf4f50e482132e814afee"
+    },
+    "docs/java/collection/concurrent-hash-map-source-code.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/concurrent-hash-map-source-code.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "06e2151d7bd6f44cb7a0b18b85a400bff7c8581e"
     }
   },
   "rules": [
@@ -256,17 +270,17 @@
     ],
     "remaining": []
   },
-  "note": "32 English draft Markdown pages tracked. ArrayList internals and Java 9 features complete as English drafts; HashMap and ConcurrentHashMap internals, remaining Java releases, JVM/concurrency and many upstream docs are not yet translated. Technical review and full VuePress build outstanding.",
+  "note": "34 English draft Markdown pages tracked. Major Collections source guides including ArrayList, LinkedList, HashMap, ConcurrentHashMap, CopyOnWriteArrayList and DelayQueue have English drafts. More collections, concurrency, JVM, Java release and unrelated documentation remain untranslated; final editorial review and VuePress build validation remain.",
   "validation": {
     "markdownStructure": "source/translation code-fence parity verified for the two translated full articles",
     "originalLinks": "all source Markdown link destinations preserved across seven translated Java pages",
     "chineseProse": "no Chinese characters found in the eight tracked translated pages",
     "automatedChecks": "scripts/validate-translations.mjs and .github/workflows/english-translation-ci.yml added",
-    "vuepressBuild": "Unverified for latest changes",
+    "vuepressBuild": "Full build not verified for newest commits",
     "internalLinkResolution": "CI docs test passed on b2df6ac9; latest commits need fresh check",
     "technicalReview": "pending",
     "review": "pending",
-    "latestContentQA": "ArrayList source code fully translated, 16 headings and 46 fence boundaries, including ~150 embedded Java comments and printed examples. Java 9 features fully translated, 15 headings and 28 fences. Both preserve source links/images and contain no Chinese characters.",
+    "latestContentQA": "Newly completed ArrayList (16 headings, 46 code fences), Java 9 (15 headings, 28 fences), HashMap (10 headings, 24 fences), and ConcurrentHashMap (17 headings, 22 fences) English translations. Each retains all source links and images and has no CJK characters.",
     "build": "Awaiting CI on current branch head"
   }
 }
