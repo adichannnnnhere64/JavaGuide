@@ -397,17 +397,19 @@ public V get(Object key) {
 }
 ```
 
-## 2. ConcurrentHashMap 1.8
+## 2. ConcurrentHashMap in JDK 8
 
-总的来说，`ConcurrentHashMap` 在 Java8 中相对于 Java7 来说变化还是挺大的，
+Java 8 substantially redesigned `ConcurrentHashMap`.
 
-### 1. 存储结构
+### 1. Storage structure
 
-![Java8 ConcurrentHashMap 存储结构（图片来自 javadoop）](https://oss.javaguide.cn/github/javaguide/java/collection/java8_concurrenthashmap.png)
+![Java 8 ConcurrentHashMap storage structure](https://oss.javaguide.cn/github/javaguide/java/collection/java8_concurrenthashmap.png)
 
-可以发现 Java8 的 ConcurrentHashMap 相对于 Java7 来说变化比较大，不再是之前的 **Segment 数组 + HashEntry 数组 + 链表**，而是 **Node 数组 + 链表 / 红黑树**。当冲突链表达到一定长度时，链表会转换成红黑树。
+The storage changed from **segment arrays containing hash-entry arrays and linked chains** to a table of `Node` instances. Collisions can be represented by linked lists or red-black tree bins.
 
-### 2. 初始化 initTable
+Instead of fixed segment locks, writers coordinate using **CAS** and targeted `synchronized` sections on individual bins.
+
+### 2. Initializing the table with initTable()
 
 ```java
 /**
@@ -439,16 +441,29 @@ private final Node<K,V>[] initTable() {
 }
 ```
 
-从源码中可以发现 `ConcurrentHashMap` 的初始化是通过**自旋和 CAS** 操作完成的。里面需要注意的是变量 `sizeCtl`（sizeControl 的缩写），它的值决定着当前的初始化状态。
+Table initialization uses CAS and a retry loop. A key control variable is `sizeCtl`, whose value describes the current phase:
 
-1. -1 说明正在初始化，其他线程需要自旋等待
-2. -N 说明 table 正在进行扩容，高 16 位表示扩容的标识戳，低 16 位减 1 为正在进行扩容的线程数
-3. 0 表示 table 尚未初始化，初始化时使用默认容量
-4. \>0 表示 table 扩容的阈值，如果 table 已经初始化。
+1. `-1`: initialization is in progress.
+2. Other negative values: resizing is in progress, with bits encoding a resize stamp and participating worker count.
+3. `0`: the table has not been initialized and default capacity may be used.
+4. Positive values: represent an initial capacity before allocation or, once initialized, a resizing threshold.
 
-### 3. put
+Threads that observe another initializer may yield or retry instead of attempting to allocate an independent table.
 
-直接过一遍 put 源码。
+### 3. put()
+
+The JDK 8 insertion path generally follows these steps:
+
+1. Compute the key's hash. `null` keys and values are not allowed.
+2. Initialize the table when absent.
+3. If the destination bin is empty, attempt a CAS insertion; on failure, retry using its latest contents.
+4. If the head is a forwarding node with `MOVED` marker, assist the current resize.
+5. If the bin is occupied, synchronize on its head and update the linked chain or tree.
+6. For a sufficiently long chain, request treeification. If the table is smaller than the minimum size for treeification, resize first.
+
+### 4. get()
+
+Reads usually avoid bin locks; the source implementation is shown below.
 
 ```java
 public V put(K key, V value) {
@@ -528,21 +543,7 @@ final V putVal(K key, V value, boolean onlyIfAbsent) {
 }
 ```
 
-1. 根据 key 计算出 hashcode。
-
-2. 判断是否需要进行初始化。
-
-3. 如果当前 key 定位出的 Node 为空，表示当前位置可以写入数据，利用 CAS 尝试写入；失败后重新进入循环并判断最新状态。
-
-4. 如果当前位置的 `hashcode == MOVED == -1`,则需要进行扩容。
-
-5. 如果都不满足，则利用 synchronized 锁写入数据。
-
-6. 如果数量大于 `TREEIFY_THRESHOLD` 则要执行树化方法，在 `treeifyBin` 中会首先判断当前数组长度 ≥64 时才会将链表转换为红黑树。
-
-### 4. get
-
-get 流程比较简单，直接过一遍源码。
+The lookup behavior depends on the node found at the bucket index. If it matches the requested key, its value is returned immediately. A forwarding or tree node delegates to its specialized search logic, while an ordinary linked chain is traversed to find an equal key.
 
 ```java
 public V get(Object key) {
