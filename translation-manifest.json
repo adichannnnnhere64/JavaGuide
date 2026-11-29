@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "sourceRepository": "https://github.com/Snailclimb/JavaGuide",
+  "destinationRepository": "https://github.com/adichannnnnhere64/JavaGuide",
+  "strategy": "Preserve the original docs/ paths. Record each translated Markdown document and its source commit when reviewed; do not mark untranslated content as complete.",
+  "defaultLanguage": "en-US",
+  "status": "in-progress",
+  "files": {
+    "docs/README.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/README.md",
+      "sourceRevision": "a67570a0"
+    },
+    "docs/java/README.md": {
+      "status": "pending",
+      "sourcePath": "docs/java/README.md"
+    },
+    "docs/java/basis/README.md": {
+      "status": "pending",
+      "sourcePath": "docs/java/basis/README.md"
+    }
+  },
+  "rules": [
+    "Preserve code blocks, commands, links, images, and attribution.",
+    "Do not shorten technical explanations.",
+    "Validate links, Markdown, terminology, and the VuePress build before merging.",
+    "Mark each completed translation with its actual upstream source revision."
+  ]
+}
