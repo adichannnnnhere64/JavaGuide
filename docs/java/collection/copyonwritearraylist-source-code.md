@@ -72,12 +72,12 @@ implements List<E>, RandomAccess, Cloneable, Serializable
 `CopyOnWriteArrayList` 中有一个无参构造函数和两个有参构造函数。
 
 ```java
-// 创建一个空的 CopyOnWriteArrayList
+// Create an empty CopyOnWriteArrayList
 public CopyOnWriteArrayList() {
     setArray(new Object[0]);
 }
 
-// 按照集合的迭代器返回的顺序创建一个包含指定集合元素的 CopyOnWriteArrayList
+// Construct a list in the source collection's iteration order
 public CopyOnWriteArrayList(Collection<? extends E> c) {
     Object[] elements;
     if (c.getClass() == CopyOnWriteArrayList.class)
@@ -91,7 +91,7 @@ public CopyOnWriteArrayList(Collection<? extends E> c) {
     setArray(elements);
 }
 
-// 创建一个包含指定数组的副本的列表
+// Create a list from a copy of the source array
 public CopyOnWriteArrayList(E[] toCopyIn) {
     setArray(Arrays.copyOf(toCopyIn, toCopyIn.length, Object[].class));
 }
@@ -108,25 +108,25 @@ public CopyOnWriteArrayList(E[] toCopyIn) {
 这里以 `add(E e)` 为例进行介绍：
 
 ```java
-// 插入元素到 CopyOnWriteArrayList 的尾部
+// Append an element
 public boolean add(E e) {
     final ReentrantLock lock = this.lock;
-    // 加锁
+    // Acquire writer lock
     lock.lock();
     try {
-        // 获取原来的数组
+        // Get the current array
         Object[] elements = getArray();
-        // 原来数组的长度
+        // Current array length
         int len = elements.length;
-        // 创建一个长度+1的新数组，并将原来数组的元素复制给新数组
+        // Copy elements into a new array with one additional slot
         Object[] newElements = Arrays.copyOf(elements, len + 1);
-        // 元素放在新数组末尾
+        // Store the new element at the end
         newElements[len] = e;
-        // array指向新数组
+        // Publish the new array
         setArray(newElements);
         return true;
     } finally {
-        // 解锁
+        // Release writer lock
         lock.unlock();
     }
 }
@@ -146,7 +146,7 @@ public boolean add(E e) {
 `CopyOnWriteArrayList` 的读取操作是基于内部数组 `array` 并没有发生实际的修改，因此在读取操作时不需要进行同步控制和锁操作，可以保证数据的安全性。这种机制下，多个线程可以同时读取列表中的元素。
 
 ```java
-// 底层数组，只能通过getArray和setArray方法访问
+// Backing array accessed via getArray and setArray
 private transient volatile Object[] array;
 
 public E get(int index) {
@@ -198,35 +198,35 @@ public int size() {
 
 ```java
 public E remove(int index) {
-    // 获取可重入锁
+    // Obtain the reentrant writer lock
     final ReentrantLock lock = this.lock;
-    // 加锁
+    // Acquire writer lock
     lock.lock();
     try {
-         //获取当前array数组
+         // Capture the current array
         Object[] elements = getArray();
-        // 获取当前array长度
+        // Get array length
         int len = elements.length;
-        //获取指定索引的元素(旧值)
+        // Save the element being removed
         E oldValue = get(elements, index);
         int numMoved = len - index - 1;
-        // 判断删除的是否是最后一个元素
+        // Determine whether it is the final element
         if (numMoved == 0)
-             // 如果删除的是最后一个元素，直接复制该元素前的所有元素到新的数组
+             // If removing the last element, copy the preceding elements
             setArray(Arrays.copyOf(elements, len - 1));
         else {
-            // 分段复制，将index前的元素和index+1后的元素复制到新数组
-            // 新数组长度为旧数组长度-1
+            // Copy elements before and after the removed index
+            // The new array is one element shorter
             Object[] newElements = new Object[len - 1];
             System.arraycopy(elements, 0, newElements, 0, index);
             System.arraycopy(elements, index + 1, newElements, index,
                              numMoved);
-            //将新数组赋值给array引用
+            // Publish the replacement array
             setArray(newElements);
         }
         return oldValue;
     } finally {
-         // 解锁
+         // Release writer lock
         lock.unlock();
     }
 }
@@ -240,27 +240,27 @@ public E remove(int index) {
 - `containsAll(Collection<?> c)`：判断是否保证指定集合的全部元素。
 
 ```java
-// 判断是否包含指定元素
+// Check whether an element is present
 public boolean contains(Object o) {
-    //获取当前array数组
+    // Capture the current array
     Object[] elements = getArray();
-    //调用index尝试查找指定元素，如果返回值大于等于0，则返回true，否则返回false
+    // A nonnegative index means the element exists
     return indexOf(o, elements, 0, elements.length) >= 0;
 }
 
-// 判断是否保证指定集合的全部元素
+// Check if all specified elements are present
 public boolean containsAll(Collection<?> c) {
-    //获取当前array数组
+    // Capture the current array
     Object[] elements = getArray();
-    //获取数组长度
+    // Get array length
     int len = elements.length;
-    //遍历指定集合
+    // Iterate over the collection
     for (Object e : c) {
-        //循环调用indexOf方法判断，只要有一个没有包含就直接返回false
+        // Return false if any element is missing
         if (indexOf(e, elements, 0, len) < 0)
             return false;
     }
-    //最后表示全部包含或者制定集合为空集合，那么返回true
+    // All elements were found, or the collection was empty
     return true;
 }
 ```
@@ -270,57 +270,57 @@ public boolean containsAll(Collection<?> c) {
 代码：
 
 ```java
-// 创建一个 CopyOnWriteArrayList 对象
+// Create a CopyOnWriteArrayList
 CopyOnWriteArrayList<String> list = new CopyOnWriteArrayList<>();
 
-// 向列表中添加元素
+// Add list elements
 list.add("Java");
 list.add("Python");
 list.add("C++");
-System.out.println("初始列表：" + list);
+System.out.println("Initial list: " + list);
 
-// 使用 get 方法获取指定位置的元素
-System.out.println("列表第二个元素为：" + list.get(1));
+// Retrieve by index
+System.out.println("Second element: " + list.get(1));
 
-// 使用 remove 方法删除指定元素
+// Remove a specified element
 boolean result = list.remove("C++");
-System.out.println("删除结果：" + result);
-System.out.println("列表删除元素后为：" + list);
+System.out.println("Removal result: " + result);
+System.out.println("List after removal: " + list);
 
-// 使用 set 方法更新指定位置的元素
+// Update an indexed element
 list.set(1, "Golang");
-System.out.println("列表更新后为：" + list);
+System.out.println("List after update: " + list);
 
-// 使用 add 方法在指定位置插入元素
+// Insert at a position
 list.add(0, "PHP");
-System.out.println("列表插入元素后为：" + list);
+System.out.println("List after insertion: " + list);
 
-// 使用 size 方法获取列表大小
-System.out.println("列表大小为：" + list.size());
+// Get list size
+System.out.println("List size: " + list.size());
 
-// 使用 removeAll 方法删除指定集合中所有出现的元素
+// Remove matching elements
 result = list.removeAll(List.of("Java", "Golang"));
-System.out.println("批量删除结果：" + result);
-System.out.println("列表批量删除元素后为：" + list);
+System.out.println("Bulk removal result: " + result);
+System.out.println("List after bulk removal: " + list);
 
-// 使用 clear 方法清空列表中所有元素
+// Clear the list
 list.clear();
-System.out.println("列表清空后为：" + list);
+System.out.println("List after clearing: " + list);
 ```
 
 输出：
 
 ```plain
-初始列表：[Java, Python, C++]
-列表第二个元素为：Python
-删除结果：true
-列表删除元素后为：[Java, Python]
-列表更新后为：[Java, Golang]
-列表插入元素后为：[PHP, Java, Golang]
-列表大小为：3
-批量删除结果：true
-列表批量删除元素后为：[PHP]
-列表清空后为：[]
+Initial list: [Java, Python, C++]
+Second element: Python
+Removal result: true
+List after removal: [Java, Python]
+List after update: [Java, Golang]
+List after insertion: [PHP, Java, Golang]
+List size: 3
+Bulk removal result: true
+List after bulk removal: [PHP]
+List after clearing: []
 ```
 
 <!-- @include: @article-footer.snippet.md -->
