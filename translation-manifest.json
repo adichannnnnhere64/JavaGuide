@@ -173,6 +173,27 @@
       "sourcePath": "docs/java/collection/linkedlist-source-code.md",
       "sourceRevision": "a67570a0",
       "sourceBlobSha": "6f024f4ff297f06c961cb403b36ad79997b001b3"
+    },
+    "docs/java/collection/java-collection-precautions-for-use.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/java-collection-precautions-for-use.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "d0dd4311dab09a525f8b324585a52814c1ef54e8"
+    },
+    "docs/java/collection/java-collection-questions-01.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/java-collection-questions-01.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "ba617ba6e30c8575679b2d4a01dc476aa3cc65a2"
+    },
+    "docs/java/collection/java-collection-questions-02.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/collection/java-collection-questions-02.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "ac2bca5a52ab6ecd7cd73dce2b00cb438da8a207"
     }
   },
   "rules": [
@@ -200,17 +221,17 @@
     ],
     "remaining": []
   },
-  "note": "24 English draft pages are tracked. Other upstream articles remain untranslated. Continue translating and reviewing technical correctness.",
+  "note": "27 English draft Markdown pages tracked. Collections interview Parts 1 and 2 and the Collections precautions guide now have full English drafts. Other upstream articles, including ArrayList, HashMap, concurrency and JVM articles, remain to translate.",
   "validation": {
     "markdownStructure": "source/translation code-fence parity verified for the two translated full articles",
     "originalLinks": "all source Markdown link destinations preserved across seven translated Java pages",
     "chineseProse": "no Chinese characters found in the eight tracked translated pages",
     "automatedChecks": "scripts/validate-translations.mjs and .github/workflows/english-translation-ci.yml added",
-    "vuepressBuild": "Latest commits need CI confirmation",
+    "vuepressBuild": "GitHub Actions or local VuePress build not yet verified for latest translations",
     "internalLinkResolution": "CI docs test passed on b2df6ac9; latest commits need fresh check",
     "technicalReview": "pending",
     "review": "pending",
-    "latestContentQA": "Full English translations of CopyOnWriteArrayList (11 headings, 18 fence boundaries), DelayQueue (15 headings, 22 fence boundaries), and LinkedList (10 headings, 32 fence boundaries); zero Chinese characters and all source images and links preserved.",
+    "latestContentQA": "Translated Collections best practices and interview question Parts 1 and 2. Best practices: 6 headings/56 fences; interview Part 1: 37 headings/34 fences; interview Part 2: 23 headings/50 fences. No CJK text; original links, images, and fences preserved. Editorial and build review pending.",
     "build": "Awaiting CI on current branch head"
   }
 }
