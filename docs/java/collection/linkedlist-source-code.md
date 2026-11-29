@@ -1,44 +1,44 @@
 ---
-title: LinkedList 源码分析
-description: LinkedList源码深度解析：剖析双向链表结构、Deque接口实现、头尾插入删除O(1)时间复杂度、与ArrayList性能对比及适用场景。
+title: "LinkedList Source Code Analysis"
+description: "Understand Java LinkedList's doubly linked nodes, Deque API, insertion and removal costs, indexed lookup, iterator behavior, and ArrayList trade-offs."
 category: Java
 tag:
-  - Java集合
+  - Java Collections
 head:
   - - meta
     - name: keywords
-      content: LinkedList源码,双向链表,Deque接口,LinkedList与ArrayList区别,插入删除性能,链表实现
+      content: "LinkedList,doubly linked list,Deque,ArrayList comparison,insertion,removal,ListIterator"
 ---
 
 <!-- @include: @article-header.snippet.md -->
 
-## LinkedList 简介
+## Introduction to LinkedList
 
-`LinkedList` 是一个基于双向链表实现的集合类，经常被拿来和 `ArrayList` 做比较。关于 `LinkedList` 和 `ArrayList` 的详细对比，我们 [Java 集合常见面试题总结(上)](./java-collection-questions-01.md)有详细介绍到。
+`LinkedList` is a collection implemented with a **doubly linked list**. It is frequently compared with `ArrayList`; see [Java collections interview questions, Part 1](./java-collection-questions-01.md).
 
-![双向链表](https://oss.javaguide.cn/github/javaguide/cs-basics/data-structure/bidirectional-linkedlist.png)
+![Doubly linked list](https://oss.javaguide.cn/github/javaguide/cs-basics/data-structure/bidirectional-linkedlist.png)
 
-不过，我们在项目中一般是不会使用到 `LinkedList` 的，需要用到 `LinkedList` 的场景几乎都可以使用 `ArrayList` 来代替，并且，性能通常会更好！就连 `LinkedList` 的作者约书亚 · 布洛克（Josh Bloch）自己都说从来不会使用 `LinkedList`。
+In practice, `ArrayList` is usually a better default: its memory layout, indexed access, and iteration performance often outweigh the apparent advantages of linked nodes. Even Josh Bloch, associated with Java's collections design, has expressed reluctance to use `LinkedList` in ordinary applications.
 
 ![](https://oss.javaguide.cn/github/javaguide/redisimage-20220412110853807.png)
 
-另外，不要下意识地认为 `LinkedList` 作为链表就最适合元素增删的场景。我在上面也说了，`LinkedList` 仅仅在头尾插入或者删除元素的时候时间复杂度近似 O(1)，其他情况增删元素的平均时间复杂度都是 O(n)。
+Do not assume that every insertion or deletion in a linked list costs O(1). **Inserting or removing at the ends is O(1)**, but locating an arbitrary indexed position generally takes O(n) time.
 
-### LinkedList 插入和删除元素的时间复杂度？
+### What are the time complexities of insertion and removal?
 
-- 头部插入/删除：只需要修改头结点的指针即可完成插入/删除操作，因此时间复杂度为 O(1)。
-- 尾部插入/删除：只需要修改尾结点的指针即可完成插入/删除操作，因此时间复杂度为 O(1)。
-- 指定位置插入/删除：需要先移动到指定位置，再修改指定节点的指针完成插入/删除，不过由于有头尾指针，可以从较近的指针出发，因此需要遍历平均 n/4 个元素，时间复杂度为 O(n)。
+- **At the head:** O(1), updating the head reference and adjacent links.
+- **At the tail:** O(1), updating the tail reference and adjacent links.
+- **At an indexed position:** O(n) to locate the node, followed by O(1) link changes. Since the list can traverse from either end, the expected number of nodes visited for uniformly distributed indexes is approximately n/4, but the asymptotic complexity remains O(n).
 
-### LinkedList 为什么不能实现 RandomAccess 接口？
+### Why does LinkedList not implement RandomAccess?
 
-`RandomAccess` 是一个标记接口，用来表明实现该接口的类支持随机访问（即可以通过索引快速访问元素）。由于 `LinkedList` 底层数据结构是链表，内存地址不连续，只能通过指针来定位，不支持随机快速访问，所以不能实现 `RandomAccess` 接口。
+`RandomAccess` is a marker interface indicating that indexed access is expected to be fast. A doubly linked list stores nodes connected by references, not an array providing constant-time indexing. Reaching an arbitrary index requires traversal, so `LinkedList` intentionally does not implement `RandomAccess`.
 
-## LinkedList 源码分析
+## LinkedList source code analysis
 
-这里以 JDK1.8 为例，分析一下 `LinkedList` 的底层核心源码。
+The following excerpts use the **JDK 8** implementation.
 
-`LinkedList` 的类定义如下：
+The class declaration is:
 
 ```java
 public class LinkedList<E>
@@ -49,20 +49,18 @@ public class LinkedList<E>
 }
 ```
 
-`LinkedList` 继承了 `AbstractSequentialList`，而 `AbstractSequentialList` 又继承于 `AbstractList`。
+`LinkedList` extends `AbstractSequentialList`, which extends `AbstractList`. `ArrayList` also extends `AbstractList`, but the underlying structures differ substantially.
 
-阅读过 `ArrayList` 的源码我们就知道，`ArrayList` 同样继承了 `AbstractList`， 所以 `LinkedList` 会有大部分方法和 `ArrayList` 相似。
+`LinkedList` implements:
 
-`LinkedList` 实现了以下接口：
+- **`List`:** an ordered collection that supports indexed retrieval, insertion, and removal.
+- **`Deque`:** a double-ended queue API supporting operations at both ends, making it suitable for queue- or stack-like usage. The word *deque* is pronounced "deck."
+- **`Cloneable`:** supports cloning; its `clone()` copies the list's node structure but not the objects referenced by elements.
+- **`Serializable`:** supports Java object serialization when element types and serialization rules permit it.
 
-- `List` : 表明它是一个列表，支持添加、删除、查找等操作，并且可以通过下标进行访问。
-- `Deque`：继承自 `Queue` 接口，具有双端队列的特性，支持从两端插入和删除元素，方便实现栈和队列等数据结构。需要注意，`Deque` 的发音为 "deck" [dɛk]，这个大部分人都会读错。
-- `Cloneable`：表明它具有拷贝能力，可以进行深拷贝或浅拷贝操作。
-- `Serializable` : 表明它可以进行序列化操作，也就是可以将对象转换为字节流进行持久化存储或网络传输，非常方便。
+![LinkedList class diagram](https://oss.javaguide.cn/github/javaguide/java/collection/linkedlist--class-diagram.png)
 
-![LinkedList 类图](https://oss.javaguide.cn/github/javaguide/java/collection/linkedlist--class-diagram.png)
-
-`LinkedList` 中的元素是通过 `Node` 定义的：
+Each element is held in a `Node`:
 
 ```java
 private static class Node<E> {
@@ -79,9 +77,9 @@ private static class Node<E> {
 }
 ```
 
-### 初始化
+### Initialization
 
-`LinkedList` 中有一个无参构造函数和一个有参构造函数。
+`LinkedList` has a no-argument constructor and a constructor taking a collection:
 
 ```java
 // 创建一个空的链表对象
@@ -95,16 +93,12 @@ public LinkedList(Collection<? extends E> c) {
 }
 ```
 
-### 插入元素
+### Inserting elements
 
-`LinkedList` 除了实现了 `List` 接口相关方法，还实现了 `Deque` 接口的很多方法，所以我们有很多种方式插入元素。
+Besides the `List` API, `LinkedList` supports insertion methods inherited from `Deque`. Here we focus on the two `List.add()` overloads:
 
-我们这里以 `List` 接口中相关的插入方法为例进行源码讲解，对应的是 `add()` 方法。
-
-`add()` 方法有两个版本：
-
-- `add(E e)`：用于在 `LinkedList` 的尾部插入元素，即将新元素作为链表的最后一个元素，时间复杂度为 O(1)。
-- `add(int index, E element)`:用于在指定位置插入元素。这种插入方式需要先移动到指定位置，再修改指定节点的指针完成插入/删除，因此需要移动平均 n/4 个元素，时间复杂度为 O(n)。
+- **`add(E e)`:** append an element to the tail in O(1) time.
+- **`add(int index, E element)`:** insert at a specified index, generally O(n) because the list must locate the position before updating its links.
 
 ```java
 // 在链表尾部插入元素
@@ -168,13 +162,13 @@ void linkBefore(E e, Node<E> succ) {
 }
 ```
 
-### 获取元素
+### Retrieving elements
 
-`LinkedList` 获取元素相关的方法一共有 3 个：
+Three common retrieval operations are:
 
-1. `getFirst()`：获取链表的第一个元素。
-2. `getLast()`：获取链表的最后一个元素。
-3. `get(int index)`：获取链表指定位置的元素。
+1. `getFirst()`: return the first element.
+2. `getLast()`: return the last element.
+3. `get(int index)`: return the element at an index, using traversal when required.
 
 ```java
 // 获取链表的第一个元素
@@ -202,7 +196,7 @@ public E get(int index) {
 }
 ```
 
-这里的核心在于 `node(int index)` 这个方法：
+The key implementation is `node(int index)`:
 
 ```java
 // 返回指定下标的非空节点
@@ -225,19 +219,19 @@ Node<E> node(int index) {
 }
 ```
 
-`get(int index)` 或 `remove(int index)` 等方法内部都调用了该方法来获取对应的节点。
+Methods such as `get(int index)` and `remove(int index)` call `node(int index)` to locate the target.
 
-从这个方法的源码可以看出，该方法通过比较索引值与链表 size 的一半大小来确定从链表头还是尾开始遍历。如果索引值小于 size 的一半，就从链表头开始遍历，反之从链表尾开始遍历。这样可以在较短的时间内找到目标节点，充分利用了双向链表的特性来提高效率。
+The implementation compares the index to half the list's size. If it is in the first half, traversal begins at the head; otherwise it starts at the tail. This reduces the distance to reach the node, but the operation remains O(n) in the worst case.
 
-### 删除元素
+### Removing elements
 
-`LinkedList` 删除元素相关的方法一共有 5 个：
+Common removal methods include:
 
-1. `removeFirst()`：删除并返回链表的第一个元素。
-2. `removeLast()`：删除并返回链表的最后一个元素。
-3. `remove(E e)`：删除链表中首次出现的指定元素，如果不存在该元素则返回 false。
-4. `remove(int index)`：删除指定索引处的元素，并返回该元素的值。
-5. `void clear()`：移除此链表中的所有元素。
+1. `removeFirst()`: remove and return the head.
+2. `removeLast()`: remove and return the tail.
+3. `remove(Object o)`: remove the first matching element; return false if absent. (There is no separate overload taking only a generic `E` after type erasure.)
+4. `remove(int index)`: remove and return the element at an index.
+5. `clear()`: remove all elements.
 
 ```java
 // 删除并返回链表的第一个元素
@@ -286,7 +280,7 @@ public E remove(int index) {
 }
 ```
 
-这里的核心在于 `unlink(Node<E> x)` 这个方法：
+The key implementation is `unlink(Node<E> x)`:
 
 ```java
 E unlink(Node<E> x) {
@@ -329,24 +323,21 @@ E unlink(Node<E> x) {
 }
 ```
 
-`unlink()` 方法的逻辑如下：
+The `unlink()` algorithm works as follows:
 
-1. 首先获取待删除节点 x 的前驱和后继节点；
-2. 判断待删除节点是否为头节点或尾节点：
-   - 如果 x 是头节点，则将 first 指向 x 的后继节点 next
-   - 如果 x 是尾节点，则将 last 指向 x 的前驱节点 prev
-   - 如果 x 不是头节点也不是尾节点，执行下一步操作
-3. 将待删除节点 x 的前驱的后继指向待删除节点的后继 next，断开 x 和 x.prev 之间的链接；
-4. 将待删除节点 x 的后继的前驱指向待删除节点的前驱 prev，断开 x 和 x.next 之间的链接；
-5. 将待删除节点 x 的元素置空，修改链表长度。
+1. Save the target node's predecessor and successor.
+2. If the target is the head, point `first` at its successor; if it is the tail, point `last` at its predecessor.
+3. Otherwise connect its predecessor directly to its successor.
+4. Update the successor's backward link, if one exists, to point to the predecessor.
+5. Clear the removed node's item and links to allow reclamation, then decrement the list size.
 
-可以参考下图理解（图源：[LinkedList 源码分析(JDK 1.8)](https://www.tianxiaobo.com/2018/01/31/LinkedList-%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90-JDK-1-8/)）：
+See the diagram from [LinkedList source analysis (JDK 1.8)](https://www.tianxiaobo.com/2018/01/31/LinkedList-%E6%BA%90%E7%A0%81%E5%88%86%E6%9E%90-JDK-1-8/):
 
-![unlink 方法逻辑](https://oss.javaguide.cn/github/javaguide/java/collection/linkedlist-unlink.jpg)
+![How unlink works](https://oss.javaguide.cn/github/javaguide/java/collection/linkedlist-unlink.jpg)
 
-### 遍历链表
+### Traversing the list
 
-推荐使用 `for-each` 循环来遍历 `LinkedList` 中的元素， `for-each` 循环最终会转换成迭代器形式。
+An enhanced `for` loop is generally preferable to repeated `get(i)` calls: it uses an iterator and traverses the linked nodes efficiently.
 
 ```java
 LinkedList<String> list = new LinkedList<>();
@@ -359,7 +350,7 @@ for (String fruit : list) {
 }
 ```
 
-`LinkedList` 的遍历的核心就是它的迭代器的实现。
+The list's iterator implementation is central to efficient traversal.
 
 ```java
 // 双向迭代器
@@ -376,9 +367,7 @@ private class ListItr implements ListIterator<E> {
 }
 ```
 
-下面我们对迭代器 `ListItr` 中的核心方法进行详细介绍。
-
-我们先来看下从头到尾方向的迭代：
+Let's inspect the most important `ListItr` operations. First, forward iteration:
 
 ```java
 // 判断还有没有下一个节点
@@ -402,7 +391,7 @@ public E next() {
 }
 ```
 
-再来看一下从尾到头方向的迭代：
+Next, backward iteration:
 
 ```java
 // 判断是否还有前一个节点
@@ -424,7 +413,7 @@ public E previous() {
 }
 ```
 
-如果需要删除或插入元素，也可以使用迭代器进行操作。
+Iterators can also insert or remove elements while traversing, following their own state and modification rules.
 
 ```java
 LinkedList<String> list = new LinkedList<>();
@@ -440,7 +429,7 @@ for (String fruit : list) {
 }
 ```
 
-迭代器对应的移除元素的方法如下：
+The iterator's removal implementation is:
 
 ```java
 // 从列表中删除上次被返回的元素
@@ -466,9 +455,9 @@ public void remove() {
 }
 ```
 
-## LinkedList 常用方法测试
+## Testing common LinkedList methods
 
-代码：
+Example:
 
 ```java
 // 创建 LinkedList 对象
@@ -509,7 +498,7 @@ list.clear();
 System.out.println("清空后的链表：" + list);
 ```
 
-输出：
+Output:
 
 ```plain
 链表内容：[apple, banana, pear]
