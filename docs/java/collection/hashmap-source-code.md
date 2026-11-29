@@ -1,42 +1,40 @@
 ---
-title: HashMap 源码分析
-description: HashMap源码深度剖析：详解JDK1.7/1.8结构差异、hash扰动函数、0.75负载因子、扩容rehash机制、链表转红黑树阈值等HashMap核心原理。
+title: "HashMap Source Code Analysis: Buckets, Trees, put, get, and Resizing"
+description: "JDK 7 and 8 HashMap internals: hash spreading, bucket chains, red-black trees, load factor, resizing, and key-value operations."
 category: Java
 tag:
-  - Java集合
+  - Java Collections
 head:
   - - meta
     - name: keywords
-      content: HashMap源码,哈希表,红黑树,链表,扰动函数,负载因子,HashMap扩容,哈希冲突,JDK1.8优化
+      content: "HashMap source code,hash table,red-black tree,separate chaining,hash function,load factor,HashMap resize,hash collisions"
 ---
 
 <!-- @include: @article-header.snippet.md -->
 
-> 感谢 [changfubai](https://github.com/changfubai) 对本文的改进做出的贡献！
+> Thanks to [changfubai](https://github.com/changfubai) for improvements to the original article.
 
-## HashMap 简介
+## Introduction to HashMap
 
-HashMap 主要用来存放键值对，它基于哈希表的 Map 接口实现，是常用的 Java 集合之一，是非线程安全的。
+`HashMap` stores key-value associations using a hash table. It implements `Map` and is widely used in Java, but it is **not thread-safe** for unsynchronized concurrent mutations.
 
-`HashMap` 可以存储 null 的 key 和 value，但 null 作为键只能有一个，null 作为值可以有多个
+It accepts one `null` key and any number of `null` values.
 
-JDK1.8 之前 HashMap 由 数组+链表 组成的，数组是 HashMap 的主体，链表则是主要为了解决哈希冲突而存在的（“拉链法”解决冲突）。 JDK1.8 以后的 `HashMap` 在解决哈希冲突时有了较大的变化，当链表长度大于等于阈值（默认为 8）（将链表转换成红黑树前会判断，如果当前数组的长度小于 64，那么会选择先进行数组扩容，而不是转换为红黑树）时，将链表转化为红黑树，以减少搜索时间。
+Before JDK 8, buckets primarily contained linked chains of entries. Starting in JDK 8, collision-heavy buckets can be represented by **red-black trees** to improve lookup performance. Treeification normally requires at least eight entries in a bucket and a backing table with at least 64 slots. Smaller tables generally resize first.
 
-`HashMap` 默认的初始化大小为 16。之后每次扩充，容量变为原来的 2 倍。并且， `HashMap` 总是使用 2 的幂作为哈希表的大小。
+The table's normal initial capacity is 16 when first allocated. Its size remains a **power of two**, and growth normally doubles the capacity.
 
-## 底层数据结构分析
+## Underlying data structures
 
-### JDK1.8 之前
+### Before JDK 8
 
-JDK1.8 之前 HashMap 底层是 **数组和链表** 结合在一起使用也就是 **链表散列**。
+Older `HashMap` implementations used an **array of buckets** with linked-list collision chains. A key's `hashCode()` is transformed by a hash-spreading function. The resulting hash determines a bucket through an operation like `(n - 1) & hash`, where `n` is the table length.
 
-HashMap 通过 key 的 hashCode 经过扰动函数处理过后得到 hash 值，然后通过 `(n - 1) & hash` 判断当前元素存放的位置（这里的 n 指的是数组的长度），如果当前位置存在元素的话，就判断该元素与要存入的元素的 hash 值以及 key 是否相同，如果相同的话，直接覆盖，不相同就通过拉链法解决冲突。
+If a bucket already contains entries, the map compares candidate hashes and keys to decide whether to replace an existing value or append a distinct entry.
 
-所谓扰动函数指的就是 HashMap 的 hash 方法。使用 hash 方法也就是扰动函数是为了防止一些实现比较差的 hashCode() 方法，换句话说使用扰动函数之后可以减少碰撞。
+Hash spreading mixes bits from the original hash code, reducing clustering when keys have poor distributions in some bit positions.
 
-**JDK 1.8 HashMap 的 hash 方法源码:**
-
-JDK 1.8 的 hash 方法 相比于 JDK 1.7 hash 方法更加简化，但是原理不变。
+**JDK 8 hash-spreading implementation:**
 
 ```java
     static final int hash(Object key) {
@@ -48,7 +46,7 @@ JDK 1.8 的 hash 方法 相比于 JDK 1.7 hash 方法更加简化，但是原理
   }
 ```
 
-对比一下 JDK1.7 的 HashMap 的 hash 方法源码.
+Compare this with the JDK 7 hash-spreading implementation:
 
 ```java
 static int hash(int h) {
@@ -61,21 +59,21 @@ static int hash(int h) {
 }
 ```
 
-相比于 JDK1.8 的 hash 方法，JDK 1.7 的 hash 方法的性能会稍差一点点，因为毕竟扰动了 4 次。
+JDK 7's hash function mixed bits through more steps than the simplified JDK 8 version. These implementation differences do not, by themselves, establish a meaningful universal performance advantage.
 
-所谓 **“拉链法”** 就是：将链表和数组相结合。也就是说创建一个链表数组，数组中每一格就是一个链表。若遇到哈希冲突，则将冲突的值加到链表中即可。
+**Separate chaining** resolves collisions by keeping multiple entries in a linked list at the same table index.
 
-![jdk1.8 之前的内部结构-HashMap](https://oss.javaguide.cn/github/javaguide/java/collection/jdk1.7_hashmap.png)
+![HashMap before JDK 8](https://oss.javaguide.cn/github/javaguide/java/collection/jdk1.7_hashmap.png)
 
-### JDK1.8 之后
+### Since JDK 8
 
-相比于之前的版本，JDK1.8 以后在解决哈希冲突时有了较大的变化。
+JDK 8 added a tree-based alternative for very long collision chains.
 
-当链表长度大于阈值（默认为 8）时，会首先调用 `treeifyBin()` 方法。这个方法会根据 HashMap 数组来决定是否转换为红黑树。只有当数组长度大于或者等于 64 的情况下，才会执行转换红黑树操作，以减少搜索时间。否则，就是只是执行 `resize()` 方法对数组扩容。相关源码这里就不贴了，重点关注 `treeifyBin()` 方法即可！
+When the number of nodes in a bucket reaches a threshold, `treeifyBin()` decides whether to convert the chain to a red-black tree or resize the table. If table capacity is below 64, resizing usually takes precedence to redistribute the entries.
 
-![jdk1.8之后的内部结构-HashMap](https://oss.javaguide.cn/github/javaguide/java/collection/jdk1.8_hashmap.png)
+![HashMap since JDK 8](https://oss.javaguide.cn/github/javaguide/java/collection/jdk1.8_hashmap.png)
 
-**类的属性：**
+**Important class fields:**
 
 ```java
 public class HashMap<K,V> extends AbstractMap<K,V> implements Map<K,V>, Cloneable, Serializable {
@@ -108,19 +106,13 @@ public class HashMap<K,V> extends AbstractMap<K,V> implements Map<K,V>, Cloneabl
 }
 ```
 
-- **loadFactor 负载因子**
+- **`loadFactor`:** controls the trade-off between table memory use and expected bucket density. A larger factor tends to make buckets more crowded before resizing. A smaller factor usually allocates more capacity for the same number of entries. The default **0.75** balances memory use and lookup performance in typical workloads.
 
-  loadFactor 负载因子是控制数组存放数据的疏密程度，loadFactor 越趋近于 1，那么 数组中存放的数据(entry)也就越多，也就越密，也就是会让链表的长度增加，loadFactor 越小，也就是趋近于 0，数组中存放的数据(entry)也就越少，也就越稀疏。
+  For example, a table with capacity 16 and load factor 0.75 has a threshold of 12 entries. A new insertion that raises the size beyond that threshold can trigger resizing, which allocates a new table and redistributes entries.
 
-  **loadFactor 太大导致查找元素效率低，太小导致数组的利用率低，存放的数据会很分散。loadFactor 的默认值为 0.75f 是官方给出的一个比较好的临界值**。
+- **`threshold`:** once the table is initialized, the resize threshold is normally `capacity * loadFactor` (rounded according to the implementation's integer arithmetic). Before the first allocation, the field may instead temporarily hold a proposed capacity.
 
-  给定的默认容量为 16，负载因子为 0.75。Map 在使用过程中不断的往里面存放数据，当数量超过了 16 \* 0.75 = 12 就需要将当前 16 的容量进行扩容，而扩容过程需要创建新数组并迁移节点等操作，所以非常消耗性能。
-
-- **threshold**
-
-  **threshold = capacity \* loadFactor**，**当 Size>threshold**的时候，那么就要考虑对数组的扩增了，也就是说，这个的意思就是 **衡量数组是否需要扩增的一个标准**。
-
-**Node 节点类源码:**
+**The `Node` class:**
 
 ```java
 // 继承自 Map.Entry<K,V>
@@ -164,7 +156,7 @@ static class Node<K,V> implements Map.Entry<K,V> {
 }
 ```
 
-**树节点类源码:**
+**The red-black tree node class:**
 
 ```java
 static final class TreeNode<K,V> extends LinkedHashMap.Entry<K,V> {
@@ -185,11 +177,11 @@ static final class TreeNode<K,V> extends LinkedHashMap.Entry<K,V> {
        }
 ```
 
-## HashMap 源码分析
+## HashMap source code analysis
 
-### 构造方法
+### Constructors
 
-HashMap 中有四个构造方法，它们分别如下：
+The JDK 8 implementation includes four constructors for default settings, an initial capacity, an initial capacity and load factor, or copying an existing `Map`.
 
 ```java
     // 默认构造函数。
@@ -222,11 +214,11 @@ HashMap 中有四个构造方法，它们分别如下：
      }
 ```
 
-> 需要特别注意的是：传入的 `initialCapacity` 并不是最终的数组容量。`HashMap` 会调用 `tableSizeFor()` 将其**向上取整为大于或等于该值的最小 2 的幂次方**，并暂时保存到 `threshold` 字段。真正的 `table` 数组会在第一次扩容（`resize()`）时才初始化为这个大小。
+> **Important:** the `initialCapacity` argument is not necessarily the allocated array length. `tableSizeFor()` rounds a positive requested size up to a power of two and stores it temporarily in `threshold`. The backing `table` is usually allocated lazily by `resize()` during the first insertion.
 >
-> 例如：`initialCapacity = 9` → `threshold = 16` → `table` 长度最终为 16。
+> For example, `initialCapacity = 9` produces a table length of 16 when initialized.
 
-**putMapEntries 方法：**
+**The `putMapEntries()` method:**
 
 ```java
 final void putMapEntries(Map<? extends K, ? extends V> m, boolean evict) {
@@ -262,16 +254,16 @@ final void putMapEntries(Map<? extends K, ? extends V> m, boolean evict) {
 }
 ```
 
-### put 方法
+### The put() method
 
-HashMap 只提供了 put 用于添加元素，putVal 方法只是给 put 方法调用的一个方法，并没有提供给用户使用。
+The public `put()` method delegates insertion to the internal `putVal()` method, which handles collision resolution and updates.
 
-**对 putVal 方法添加元素的分析如下：**
+**The main cases in `putVal()` are:**
 
-1. 如果定位到的数组位置没有元素 就直接插入。
-2. 如果定位到的数组位置有元素就和要插入的 key 比较，如果 key 相同就直接覆盖，如果 key 不相同，就判断 p 是否是一个树节点，如果是就调用 `e = ((TreeNode<K,V>)p).putTreeVal(this, tab, hash, key, value)` 将元素添加进入。如果不是就遍历链表插入（插入的是链表尾部）。
+1. If the target bucket is empty, create a new node and place it there.
+2. Otherwise compare the new key against the existing node. If it matches, replace the value. If the bucket contains a tree, insert or update through the tree. Otherwise traverse the linked chain and append the new node at its tail when no equal key is found.
 
-![ ](https://oss.javaguide.cn/github/javaguide/database/sql/put.png)
+![HashMap put operation](https://oss.javaguide.cn/github/javaguide/database/sql/put.png)
 
 ```java
 public V put(K key, V value) {
@@ -348,12 +340,10 @@ final V putVal(int hash, K key, V value, boolean onlyIfAbsent,
 }
 ```
 
-**我们再来对比一下 JDK1.7 put 方法的代码**
+**Compare the older JDK 7 put implementation:**
 
-**对于 put 方法的分析如下：**
-
-- ① 如果定位到的数组位置没有元素 就直接插入。
-- ② 如果定位到的数组位置有元素，遍历以这个元素为头结点的链表，依次和插入的 key 比较，如果 key 相同就直接覆盖，不同就采用头插法插入元素。
+1. An empty bucket receives the new entry.
+2. For an occupied bucket, the implementation examines the chain for a matching key and replaces the value if found. Otherwise, the older implementation typically inserted a new entry at the **head** of the chain rather than the tail.
 
 ```java
 public V put(K key, V value)
@@ -380,7 +370,7 @@ public V put(K key, V value)
 }
 ```
 
-### get 方法
+### The get() method
 
 ```java
 public V get(Object key) {
@@ -413,9 +403,11 @@ final Node<K,V> getNode(int hash, Object key) {
 }
 ```
 
-### resize 方法
+### The resize() method
 
-进行扩容时会遍历 hash 表中的元素，并利用节点已有的 hash 值和旧容量判断节点在新数组中的位置，是非常耗时的。在编写程序中，要尽量避免 resize。resize 方法实际上将 table 初始化和 table 扩容进行了整合，底层的行为都是给 table 赋值一个新的数组。
+Resizing allocates a new table and redistributes the existing entries. In JDK 8, it can use previously computed hashes and the old capacity to determine whether an entry stays at its old index or moves to that index plus the old capacity.
+
+Both the initial table allocation and subsequent table growth go through `resize()` in this implementation. Repeated resizing can be costly; if you know the approximate number of entries in advance, specify an appropriate initial capacity.
 
 ```java
 final Node<K,V>[] resize() {
@@ -505,7 +497,7 @@ final Node<K,V>[] resize() {
 }
 ```
 
-## HashMap 常用方法测试
+## Testing common HashMap methods
 
 ```java
 package map;
