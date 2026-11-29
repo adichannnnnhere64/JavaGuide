@@ -1,101 +1,104 @@
 ---
-title: Java集合常见面试题总结(上)
-description: Java集合框架面试题总结：深入解析Collection/List/Set/Queue接口，对比ArrayList/LinkedList/HashMap等常用集合类，掌握集合底层数据结构与使用场景。
+title: "Java Collections Interview Questions Part 1: List, Set, Queue, and Core APIs"
+description: "Java collections interview preparation covering List, Set, Queue, Map, ArrayList, LinkedList, HashMap, iteration, and common implementation trade-offs."
 category: Java
 tag:
-  - Java集合
+  - Java Collections
 head:
   - - meta
     - name: keywords
-      content: Java集合,Collection,List,Set,Queue,ArrayList,LinkedList,HashMap,集合框架,Java面试题
+      content: "Java Collections,Collection,List,Set,Queue,ArrayList,LinkedList,HashMap,collection framework,Java interviews"
 ---
 
 <!-- markdownlint-disable MD024 -->
 
-## 集合概述
+## Collections overview
 
-### Java 集合概览
+### Java Collections Framework overview
 
-Java 集合，也叫作容器，主要是由两大接口派生而来：一个是 `Collection` 接口，主要用于存放单一元素；另一个是 `Map` 接口，主要用于存放键值对。对于 `Collection` 接口，下面又有三个主要的子接口：`List`、`Set`、 `Queue`。
+Two core interfaces underpin most Java collection classes:
 
-Java 集合框架如下图所示：
+- **`Collection`:** holds a group of individual elements and has major subinterfaces `List`, `Set`, and `Queue`.
+- **`Map`:** maintains key-value associations and does not extend `Collection`.
 
-![Java 集合框架概览](https://oss.javaguide.cn/github/javaguide/java/collection/java-collection-hierarchy.png)
+The diagram summarizes common types:
 
-注：图中只列举了主要的继承派生关系，并没有列举所有关系。比方省略了 `AbstractList`, `NavigableSet` 等抽象类以及其他的一些辅助类，如想深入了解，可自行查看源码。
+![Java Collections Framework overview](https://oss.javaguide.cn/github/javaguide/java/collection/java-collection-hierarchy.png)
 
-### ⭐️ 说说 List, Set, Queue, Map 四者的区别？
+*Note:* This is not an exhaustive class diagram. Helper interfaces and abstract classes such as `AbstractList` and `NavigableSet` are omitted.
 
-- `List`（对付顺序的好帮手）: 存储的元素是有序的、可重复的。
-- `Set`（注重独一无二的性质）: 存储的元素不可重复的。
-- `Queue`（实现排队功能的叫号机）: 按特定的排队规则来确定先后顺序，存储的元素是有序的、可重复的。
-- `Map`（用 key 来搜索的专家）: 使用键值对（key-value）存储，类似于数学上的函数 y=f(x)，"x" 代表 key，"y" 代表 value，key 无序、不可重复，value 无序、可重复，每个键最多映射到一个值。注意，这里的“无序”指的是 `HashMap` 这类实现——键值对之间没有显式的关联顺序。`LinkedHashMap` 和 `TreeMap` 等实现则是有序的，它们通过额外的数据结构（双向链表或红黑树）来维护键值对的顺序。
+### ⭐️ How are List, Set, Queue, and Map different?
 
-### 集合框架底层数据结构总结
+- **`List`:** an ordered sequence that permits duplicate values and indexed access.
+- **`Set`:** a collection of unique elements; its iteration order depends on the implementation.
+- **`Queue`:** orders elements by a defined retrieval policy, often FIFO or priority-based, and may contain duplicates.
+- **`Map`:** each distinct key maps to at most one value. Equal values can appear under different keys. `HashMap` has no guaranteed iteration order, while `LinkedHashMap` can preserve insertion/access order and `TreeMap` orders keys.
 
-先来看一下 `Collection` 接口下面的集合。
+### Underlying data structures used by collections
+
+First, implementations of `Collection`:
 
 #### List
 
-- `ArrayList`：`Object[]` 数组。详细可以查看：[ArrayList 源码分析](./arraylist-source-code.md)。
-- `Vector`：`Object[]` 数组。
-- `LinkedList`：双向链表（JDK1.6 之前为循环链表，JDK1.7 取消了循环）。详细可以查看：[LinkedList 源码分析](./linkedlist-source-code.md)。
+- **`ArrayList`:** dynamically sized `Object[]` array. See [ArrayList internals](./arraylist-source-code.md).
+- **`Vector`:** dynamically sized array with synchronized operations.
+- **`LinkedList`:** doubly linked nodes. Earlier JDK implementations used a circular form; JDK 7 changed this. See [LinkedList internals](./linkedlist-source-code.md).
 
 #### Set
 
-- `HashSet`（无序，唯一）: 基于 `HashMap` 实现的，底层采用 `HashMap` 来保存元素。
-- `LinkedHashSet`: `LinkedHashSet` 是 `HashSet` 的子类，并且其内部是通过 `LinkedHashMap` 来实现的。
-- `TreeSet`（有序，唯一）: 红黑树（自平衡的排序二叉树）。
+- **`HashSet`:** backed by `HashMap`; no guaranteed iteration order.
+- **`LinkedHashSet`:** built on linked hash-map bookkeeping to preserve insertion order.
+- **`TreeSet`:** a sorted set implemented using a red-black tree.
 
 #### Queue
 
-- `PriorityQueue`: `Object[]` 数组来实现小顶堆。详细可以查看：[PriorityQueue 源码分析](./priorityqueue-source-code.md)。
-- `DelayQueue`:`PriorityQueue`。详细可以查看：[DelayQueue 源码分析](./delayqueue-source-code.md)。
-- `ArrayDeque`: 可扩容动态双向数组。
+- **`PriorityQueue`:** resizable array-based binary heap. See [PriorityQueue internals](./priorityqueue-source-code.md).
+- **`DelayQueue`:** blocking delayed-element queue backed by `PriorityQueue`. See [DelayQueue internals](./delayqueue-source-code.md).
+- **`ArrayDeque`:** resizable, array-backed double-ended queue.
 
-再来看看 `Map` 接口下面的集合。
+Now common `Map` implementations:
 
 #### Map
 
-- `HashMap`：JDK1.8 之前 `HashMap` 由数组+链表组成的，数组是 `HashMap` 的主体，链表则是主要为了解决哈希冲突而存在的（“拉链法”解决冲突）。JDK1.8 以后在解决哈希冲突时有了较大的变化，当链表长度大于阈值（默认为 8）（将链表转换成红黑树前会判断，如果当前数组的长度小于 64，那么会选择先进行数组扩容，而不是转换为红黑树）时，将链表转化为红黑树，以减少搜索时间。详细可以查看：[HashMap 源码分析](./hashmap-source-code.md)，基础概念可以先看 [哈希表面试题总结](../../cs-basics/data-structure/hash-table.md)。
-- `LinkedHashMap`：`LinkedHashMap` 继承自 `HashMap`，所以它的底层仍然是基于拉链式散列结构即由数组和链表或红黑树组成。另外，`LinkedHashMap` 在上面结构的基础上，增加了一条双向链表，使得上面的结构可以保持键值对的插入顺序。同时通过对链表进行相应的操作，实现了访问顺序相关逻辑。详细可以查看：[LinkedHashMap 源码分析](./linkedhashmap-source-code.md)，LRU 手写题可以看 [LRU 缓存面试题总结](../../cs-basics/data-structure/lru-cache.md)。
-- `Hashtable`：数组+链表组成的，数组是 `Hashtable` 的主体，链表则是主要为了解决哈希冲突而存在的。
-- `TreeMap`：红黑树（自平衡的排序二叉树）。
+- **`HashMap`:** in JDK 7 and earlier, buckets use linked chains for collisions. From JDK 8, collision-heavy buckets can use red-black trees when the bucket reaches a threshold (typically 8) and the table has at least 64 buckets; smaller tables generally resize first. See [HashMap internals](./hashmap-source-code.md) and [hash-table interview questions](../../cs-basics/data-structure/hash-table.md).
+- **`LinkedHashMap`:** extends `HashMap` and adds a doubly linked list to preserve insertion or access order. See [LinkedHashMap internals](./linkedhashmap-source-code.md) and [LRU cache interview questions](../../cs-basics/data-structure/lru-cache.md).
+- **`Hashtable`:** older synchronized hash table based on arrays and collision chains.
+- **`TreeMap`:** sorted map based on a red-black tree.
 
-### 如何选用集合？
+### How do you choose a collection?
 
-我们主要根据集合的特点来选择合适的集合。比如：
+Choose based on semantics and usage:
 
-- 我们需要根据键值获取到元素值时就选用 `Map` 接口下的集合，需要排序时选择 `TreeMap`,不需要排序时就选择 `HashMap`,需要保证线程安全就选用 `ConcurrentHashMap`。
-- 我们只需要存放元素值时，就选择实现 `Collection` 接口的集合，需要保证元素唯一时选择实现 `Set` 接口的集合比如 `TreeSet` 或 `HashSet`，不需要就选择实现 `List` 接口的比如 `ArrayList` 或 `LinkedList`，然后再根据实现这些接口的集合的特点来选用。
+- For key-value access, use a `Map`: `HashMap` for ordinary lookup, `TreeMap` for ordered keys, or `ConcurrentHashMap` for concurrent access.
+- For unique values, use a `Set`: `HashSet`, `LinkedHashSet`, or `TreeSet` depending on ordering needs.
+- For ordered duplicate values, start with `ArrayList` and consider other `List` implementations when their specific trade-offs are warranted.
+- For FIFO, deque, priority, or blocking semantics, use an appropriate `Queue` implementation.
 
-### 为什么要使用集合？
+### Why use collections?
 
-当我们需要存储一组类型相同的数据时，数组是最常用且最基本的容器之一。但是，使用数组存储对象存在一些不足之处，因为在实际开发中，存储的数据类型多种多样且数量不确定。这时，Java 集合就派上用场了。与数组相比，Java 集合提供了更灵活、更有效的方法来存储多个数据对象。Java 集合框架中的各种集合类和接口可以存储不同类型和数量的对象，同时还具有多样化的操作方式。相较于数组，Java 集合的优势在于它们的大小可变、支持泛型、具有内建算法等。总的来说，Java 集合提高了数据的存储和处理灵活性，可以更好地适应现代软件开发中多样化的数据需求，并支持高质量的代码编写。
+Java arrays have a fixed length and store primitives or references. Collections add dynamic sizing, type-safe generic APIs, iterators, built-in algorithms, and specialized contracts such as uniqueness and ordering. They make many forms of data management simpler, while arrays remain useful for fixed-size and low-level tasks.
 
 ## List
 
-### ⭐️ ArrayList 和 Array（数组）的区别？
+### ⭐️ How does ArrayList differ from an array?
 
-`ArrayList` 内部基于动态数组实现，比 `Array`（静态数组） 使用起来更加灵活：
+`ArrayList` uses a dynamic array internally and provides conveniences beyond a fixed-length Java array:
 
-- `ArrayList` 会根据实际存储的元素动态扩容，也可以通过 `trimToSize()` 主动缩小底层数组，而 `Array` 被创建之后就不能改变它的长度了。
-- `ArrayList` 允许你使用泛型来确保类型安全，`Array` 则不可以。
-- `ArrayList` 中只能存储对象。对于基本类型数据，需要使用其对应的包装类（如 Integer、Double 等）。`Array` 可以直接存储基本类型数据，也可以存储对象。
-- `ArrayList` 支持插入、删除、遍历等常见操作，并且提供了丰富的 API 操作方法，比如 `add()`、`remove()` 等。`Array` 只是一个固定长度的数组，只能按照下标访问其中的元素，不具备动态添加、删除元素的能力。
-- `ArrayList` 创建时不需要指定大小，而 `Array` 创建时必须指定大小。
+- It can grow dynamically and can shrink excess capacity through `trimToSize()`; an array's length is fixed.
+- It uses generics for reference-type safety, while arrays have a different runtime component-type model.
+- `ArrayList` stores references; primitives need wrapper classes. Arrays can store primitives directly.
+- `ArrayList` provides `add()`, `remove()`, and other operations; an array requires manually shifting elements when simulating insertion or removal.
+- You can construct an empty `ArrayList` without specifying its capacity, whereas an array creation requires a length or initializer elements.
 
-下面是二者使用的简单对比：
-
-`Array`：
+For comparison, an **array**:
 
 ```java
- // 初始化一个 String 类型的数组
+ // Initialize a String array
  String[] stringArr = new String[]{"hello", "world", "!"};
- // 修改数组元素的值
+ // Replace an array element
  stringArr[0] = "goodbye";
  System.out.println(Arrays.toString(stringArr));// [goodbye, world, !]
- // 删除数组中的元素，需要手动移动后面的元素
+ // Array removal requires shifting later elements
  for (int i = 0; i < stringArr.length - 1; i++) {
      stringArr[i] = stringArr[i + 1];
  }
@@ -103,39 +106,39 @@ Java 集合框架如下图所示：
  System.out.println(Arrays.toString(stringArr));// [world, !, null]
 ```
 
-`ArrayList`：
+**`ArrayList`:**
 
 ```java
-// 初始化一个 String 类型的 ArrayList
+// Create an ArrayList of String
  ArrayList<String> stringList = new ArrayList<>(Arrays.asList("hello", "world", "!"));
-// 添加元素到 ArrayList 中
+// Add elements to ArrayList
  stringList.add("goodbye");
  System.out.println(stringList);// [hello, world, !, goodbye]
- // 修改 ArrayList 中的元素
+ // Replace an ArrayList element
  stringList.set(0, "hi");
  System.out.println(stringList);// [hi, world, !, goodbye]
- // 删除 ArrayList 中的元素
+ // Remove an ArrayList element
  stringList.remove(0);
  System.out.println(stringList); // [world, !, goodbye]
 ```
 
-### ArrayList 和 Vector 的区别?（了解即可）
+### ArrayList versus Vector (historical context)
 
-- `ArrayList` 是 `List` 的主要实现类，底层使用 `Object[]` 存储，适用于频繁的查找工作，线程不安全。
-- `Vector` 是 `List` 的古老实现类，底层使用 `Object[]` 存储，线程安全。
+- **`ArrayList`:** the usual resizable-array implementation; operations are not synchronized by default.
+- **`Vector`:** an older array-backed `List` that synchronizes many method calls.
 
-### Vector 和 Stack 的区别?（了解即可）
+### Vector versus Stack (historical context)
 
-- `Vector` 和 `Stack` 两者都是线程安全的，都是使用 `synchronized` 关键字进行同步处理。
-- `Stack` 继承自 `Vector`，是一个后进先出的栈，而 `Vector` 是一个列表。
+- Both classes have many synchronized methods.
+- `Stack` extends `Vector`, adding a last-in, first-out (LIFO) API.
 
-随着 Java 并发编程的发展，`Vector` 和 `Stack` 已经被淘汰，推荐使用并发集合类（例如 `ConcurrentHashMap`、`CopyOnWriteArrayList` 等）或者手动实现线程安全的方法来提供安全的多线程操作支持。
+For modern Java, prefer an `ArrayDeque` for ordinary stack operations or a suitable concurrent collection if needed. Synchronizing single methods does not automatically make sequences of operations atomic.
 
-### ArrayList 可以添加 null 值吗？
+### Can ArrayList contain null?
 
-`ArrayList` 中可以存储任何类型的对象，包括 `null` 值。不过，不建议向 `ArrayList` 中添加 `null` 值， `null` 值无意义，会让代码难以维护比如忘记做判空处理就会导致空指针异常。
+Yes. An `ArrayList` can contain `null`, but its use should be intentional; forgetting to handle it can lead to `NullPointerException`.
 
-示例代码：
+Example:
 
 ```java
 ArrayList<String> listOfStrings = new ArrayList<>();
@@ -144,87 +147,85 @@ listOfStrings.add("java");
 System.out.println(listOfStrings);
 ```
 
-输出：
+Output:
 
 ```plain
 [null, java]
 ```
 
-### ⭐️ ArrayList 插入和删除元素的时间复杂度？
+### ⭐️ What are ArrayList insertion and removal complexities?
 
-对于插入：
+**Insertion:**
 
-- 头部插入：由于需要将所有元素都依次向后移动一个位置，因此时间复杂度是 O(n)。
-- 尾部插入：当 `ArrayList` 的容量未达到极限时，往列表末尾插入元素的时间复杂度是 O(1)，因为它只需要在数组末尾添加一个元素即可；当容量已达到极限并且需要扩容时，则需要执行一次 O(n) 的操作将原数组复制到新的更大的数组中，然后再执行 O(1) 的操作添加元素。
-- 指定位置插入：需要将目标位置之后的所有元素都向后移动一个位置，然后再把新元素放入指定位置。这个过程需要移动平均 n/2 个元素，因此时间复杂度为 O(n)。
+- **Front:** O(n) to shift existing values right.
+- **End:** amortized O(1). A particular append that triggers backing-array expansion may take O(n).
+- **Arbitrary index:** O(n) to shift elements after the insertion point.
 
-对于删除：
+**Removal:**
 
-- 头部删除：由于需要将所有元素依次向前移动一个位置，因此时间复杂度是 O(n)。
-- 尾部删除：当删除的元素位于列表末尾时，时间复杂度为 O(1)。
-- 指定位置删除：需要将目标元素之后的所有元素向前移动一个位置以填补被删除的空白位置，因此需要移动平均 n/2 个元素，时间复杂度为 O(n)。
+- **Front:** O(n) to shift later elements left.
+- **End:** O(1).
+- **Arbitrary index:** O(n) to shift remaining elements into the gap.
 
-这里简单列举一个例子：
+For example:
 
 ```java
-// ArrayList的底层数组大小为10，此时存储了7个元素
+// Backing array capacity is 10 with 7 elements
 +---+---+---+---+---+---+---+---+---+---+
 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |   |   |   |
 +---+---+---+---+---+---+---+---+---+---+
   0   1   2   3   4   5   6   7   8   9
-// 在索引为1的位置插入一个元素8，该元素后面的所有元素都要向右移动一位
+// Insert 8 at index 1, shifting later elements right
 +---+---+---+---+---+---+---+---+---+---+
 | 1 | 8 | 2 | 3 | 4 | 5 | 6 | 7 |   |   |
 +---+---+---+---+---+---+---+---+---+---+
   0   1   2   3   4   5   6   7   8   9
-// 删除索引为1的位置的元素，该元素后面的所有元素都要向左移动一位
+// Remove index 1, shifting later elements left
 +---+---+---+---+---+---+---+---+---+---+
 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |   |   |   |
 +---+---+---+---+---+---+---+---+---+---+
   0   1   2   3   4   5   6   7   8   9
 ```
 
-### ⭐️ LinkedList 插入和删除元素的时间复杂度？
+### ⭐️ What are LinkedList insertion and removal complexities?
 
-- 头部插入/删除：只需要修改头结点的指针即可完成插入/删除操作，因此时间复杂度为 O(1)。
-- 尾部插入/删除：只需要修改尾结点的指针即可完成插入/删除操作，因此时间复杂度为 O(1)。
-- 指定位置插入/删除：需要先移动到指定位置，再修改指定节点的指针完成插入/删除，不过由于有头尾指针，可以从较近的指针出发，因此需要遍历平均 n/4 个元素，时间复杂度为 O(n)。
+- **Head:** O(1) by updating node links.
+- **Tail:** O(1) using the stored tail reference.
+- **Arbitrary index:** O(n) to locate the node, then O(1) to change links. Starting from the nearer end reduces the average number of nodes traversed.
 
-这里简单列举一个例子：假如我们要删除节点 9 的话，需要先遍历链表找到该节点。然后，再执行相应节点指针指向的更改，具体的源码可以参考：[LinkedList 源码分析](https://javaguide.cn/java/collection/linkedlist-source-code.html)。
+Removing an indexed node requires finding it first. See [LinkedList source analysis](https://javaguide.cn/java/collection/linkedlist-source-code.html).
 
-![unlink 方法逻辑](https://oss.javaguide.cn/github/javaguide/java/collection/linkedlist-unlink.jpg)
+![LinkedList unlink operation](https://oss.javaguide.cn/github/javaguide/java/collection/linkedlist-unlink.jpg)
 
-### LinkedList 为什么不能实现 RandomAccess 接口？
+### Why doesn't LinkedList implement RandomAccess?
 
-`RandomAccess` 是一个标记接口，用来表明实现该接口的类支持随机访问（即可以通过索引快速访问元素）。由于 `LinkedList` 底层数据结构是链表，内存地址不连续，只能通过指针来定位，不支持随机快速访问，所以不能实现 `RandomAccess` 接口。
+`RandomAccess` is a marker indicating that indexed access is normally efficient. A `LinkedList` must traverse its nodes to reach an index, making indexed access O(n).
 
-### ⭐️ ArrayList 与 LinkedList 区别？
+### ⭐️ ArrayList versus LinkedList
 
-- **是否保证线程安全：** `ArrayList` 和 `LinkedList` 都是不同步的，也就是不保证线程安全；
-- **底层数据结构：** `ArrayList` 底层使用的是 **`Object` 数组**；`LinkedList` 底层使用的是 **双向链表** 数据结构（JDK1.6 之前为循环链表，JDK1.7 取消了循环。注意双向链表和双向循环链表的区别，下面有介绍到！）
-- **插入和删除是否受元素位置的影响：**
-  - `ArrayList` 采用数组存储，所以插入和删除元素的时间复杂度受元素位置的影响。 比如：执行 `add(E e)` 方法的时候， `ArrayList` 会默认在将指定的元素追加到此列表的末尾，这种情况时间复杂度就是 O(1)。但是如果要在指定位置 i 插入和删除元素的话（`add(int index, E element)`），时间复杂度就为 O(n)。因为在进行上述操作的时候集合中第 i 和第 i 个元素之后的(n-i)个元素都要执行向后位/向前移一位的操作。
-  - `LinkedList` 采用链表存储，所以在头尾插入或者删除元素不受元素位置的影响（`add(E e)`、`addFirst(E e)`、`addLast(E e)`、`removeFirst()`、 `removeLast()`），时间复杂度为 O(1)，如果是要在指定位置 `i` 插入和删除元素的话（`add(int index, E element)`，`remove(Object o)`,`remove(int index)`）， 时间复杂度为 O(n)，因为需要先移动到指定位置再插入和删除。
-- **是否支持快速随机访问：** `LinkedList` 不支持高效的随机元素访问，而 `ArrayList`（实现了 `RandomAccess` 接口） 支持。快速随机访问就是通过元素的序号快速获取元素对象(对应于 `get(int index)` 方法)。
-- **内存空间占用：** `ArrayList` 的空间浪费主要体现在在 list 列表的结尾会预留一定的容量空间，而 LinkedList 的空间花费则体现在它的每一个元素都需要消耗比 ArrayList 更多的空间（因为要存放直接后继和直接前驱以及数据）。
+- **Thread safety:** neither is synchronized by default.
+- **Structure:** `ArrayList` uses an `Object[]` array; `LinkedList` uses doubly linked nodes.
+- **Insertion/removal:** `ArrayList` appends in amortized O(1) but needs shifts for middle operations. `LinkedList` inserts/removes at both ends in O(1) but generally must traverse to indexed positions.
+- **Random access:** `ArrayList.get(i)` is O(1); `LinkedList.get(i)` is O(n).
+- **Memory:** `ArrayList` may reserve unused capacity; `LinkedList` allocates separate nodes with predecessor/successor references.
 
-我们在项目中一般是不会使用到 `LinkedList` 的，需要用到 `LinkedList` 的场景几乎都可以使用 `ArrayList` 来代替，并且，性能通常会更好！就连 `LinkedList` 的作者约书亚 · 布洛克（Josh Bloch）自己都说从来不会使用 `LinkedList`。
+In most application code, `ArrayList` is a good default and often performs better due to cache locality. Josh Bloch, associated with the collections framework design, has also expressed little use for `LinkedList` in ordinary development.
 
 ![](https://oss.javaguide.cn/github/javaguide/redisimage-20220412110853807.png)
 
-另外，不要下意识地认为 `LinkedList` 作为链表就最适合元素增删的场景。我在上面也说了，`LinkedList` 仅仅在头尾插入或者删除元素的时候时间复杂度近似 O(1)，其他情况增删元素的平均时间复杂度都是 O(n)。
+Do not assume a linked list is always ideal when elements are frequently inserted or removed. If an operation must search for an arbitrary index first, it still takes O(n) time.
 
-#### 补充内容: 双向链表和双向循环链表
+#### Additional context: doubly linked lists and circular doubly linked lists
 
-**双向链表：** 包含两个指针，一个 prev 指向前一个节点，一个 next 指向后一个节点。
+**Doubly linked list:** each node has `prev` and `next` references to adjacent nodes.
 
-![双向链表](https://oss.javaguide.cn/github/javaguide/cs-basics/data-structure/bidirectional-linkedlist.png)
+![Doubly linked list](https://oss.javaguide.cn/github/javaguide/cs-basics/data-structure/bidirectional-linkedlist.png)
 
-**双向循环链表：** 最后一个节点的 next 指向 head，而 head 的 prev 指向最后一个节点，构成一个环。
+**Circular doubly linked list:** the tail's `next` points to the head and the head's `prev` points to the tail.
 
-![双向循环链表](https://oss.javaguide.cn/github/javaguide/cs-basics/data-structure/bidirectional-circular-linkedlist.png)
+![Circular doubly linked list](https://oss.javaguide.cn/github/javaguide/cs-basics/data-structure/bidirectional-circular-linkedlist.png)
 
-#### 补充内容:RandomAccess 接口
+#### Additional context: the RandomAccess marker
 
 ```java
 public interface RandomAccess {
