@@ -1,128 +1,126 @@
 ---
-title: Java基础常见面试题总结(中)
-description: Java面向对象编程核心知识点总结：涵盖封装继承多态三大特性、接口与抽象类区别、Object类方法详解、深拷贝浅拷贝、String/StringBuffer/StringBuilder对比等，帮助快速掌握Java OOP精髓。
+title: "Java Interview Questions Part 2: OOP, Object and Strings"
+description: "Java interview questions about object-oriented programming, encapsulation, inheritance, polymorphism, interfaces, abstract classes, copying, Object, equality, hash codes, and strings."
 category: Java
 tag:
-  - Java基础
+  - Java Fundamentals
 head:
   - - meta
     - name: keywords
-      content: 面向对象,封装继承多态,接口,抽象类,深拷贝浅拷贝,Object类,equals,hashCode,String,字符串常量池,Java面试题
+      content: "Java OOP,encapsulation,inheritance,polymorphism,interfaces,abstract classes,deep copy,shallow copy,Object,equals,hashCode,String,interview questions"
 ---
 
 <!-- @include: @article-header.snippet.md -->
 
-## 面向对象基础
+## Object-oriented programming fundamentals
 
-### ⭐️ 面向对象和面向过程的区别
+### ⭐️ What is the difference between object-oriented and procedural programming?
 
-面向过程编程（Procedural-Oriented Programming，POP）和面向对象编程（Object-Oriented Programming，OOP）是两种常见的编程范式，两者的主要区别在于解决问题的方式不同：
+**Procedural programming** (POP) and **object-oriented programming** (OOP) are two ways of organizing software:
 
-- **面向过程编程（POP）**：面向过程把解决问题的过程拆成一个个方法，通过一个个方法的执行解决问题。
-- **面向对象编程（OOP）**：面向对象会先抽象出对象，然后用对象执行方法的方式解决问题。
+- **Procedural programming:** divides a problem into procedures or functions and solves it by calling those functions.
+- **Object-oriented programming:** models entities as objects combining state and behavior; objects collaborate through method calls.
 
-相比较于 POP，OOP 开发的程序一般具有下面这些优点：
+Well-designed object-oriented code can offer several advantages:
 
-- **易维护**：由于良好的结构和封装性，OOP 程序通常更容易维护。
-- **易复用**：通过继承和多态，OOP 设计使得代码更具复用性，方便扩展功能。
-- **易扩展**：模块化设计使得系统扩展变得更加容易和灵活。
+- **Maintainability:** encapsulated components with clear responsibilities are easier to update.
+- **Reusability:** inheritance and polymorphism can reduce duplication where appropriate.
+- **Extensibility:** modular abstractions can make it easier to add new functionality.
 
-POP 的编程方式通常更为简单和直接，适合处理一些较简单的任务。
+Procedural approaches can be simpler for straightforward tasks. Performance is not an intrinsic advantage of either paradigm; it depends on the concrete algorithms, compiler, runtime, and application design. See the [upstream performance discussion](https://github.com/Snailclimb/JavaGuide/issues/431).
 
-POP 和 OOP 的性能差异主要取决于它们的运行机制，而不仅仅是编程范式本身。因此，简单地比较两者的性能是一个常见的误区（相关 issue : [面向过程：面向过程性能比面向对象高？？](https://github.com/Snailclimb/JavaGuide/issues/431)）。
+![Why procedural and object-oriented performance cannot be compared in isolation](https://oss.javaguide.cn/github/javaguide/java/basis/pop-vs-oop-performance.png)
 
-![ POP 和 OOP  性能比较不合适](https://oss.javaguide.cn/github/javaguide/java/basis/pop-vs-oop-performance.png)
+Maintainability, extensibility, and development efficiency can be as important as performance. Modern languages commonly support multiple programming styles.
 
-在选择编程范式时，性能并不是唯一的考虑因素。代码的可维护性、可扩展性和开发效率同样重要。
+For example, consider calculating the area and circumference of a circle in two ways.
 
-现代编程语言基本都支持多种编程范式，既可以用来进行面向过程编程，也可以进行面向对象编程。
-
-下面是一个求圆的面积和周长的示例，简单分别展示了面向对象和面向过程两种不同的解决方案。
-
-**面向对象**：
+**Object-oriented approach:**
 
 ```java
 public class Circle {
-    // 定义圆的半径
+    // Define the radius
     private double radius;
 
-    // 构造函数
+    // Constructor
     public Circle(double radius) {
         this.radius = radius;
     }
 
-    // 计算圆的面积
+    // Calculate area
     public double getArea() {
         return Math.PI * radius * radius;
     }
 
-    // 计算圆的周长
+    // Calculate circumference
     public double getPerimeter() {
         return 2 * Math.PI * radius;
     }
 
     public static void main(String[] args) {
-        // 创建一个半径为3的圆
+        // Create a circle with radius 3
         Circle circle = new Circle(3.0);
 
-        // 输出圆的面积和周长
-        System.out.println("圆的面积为：" + circle.getArea());
-        System.out.println("圆的周长为：" + circle.getPerimeter());
+        // Print the area and circumference
+        System.out.println("Area: " + circle.getArea());
+        System.out.println("Circumference: " + circle.getPerimeter());
     }
 }
 ```
 
-我们定义了一个 `Circle` 类来表示圆，该类包含了圆的半径属性和计算面积、周长的方法。
+The `Circle` class represents a circle using a radius field and methods to calculate its area and circumference.
 
-**面向过程**：
+**Procedural approach:**
 
 ```java
 public class Main {
     public static void main(String[] args) {
-        // 定义圆的半径
+        // Define the radius
         double radius = 3.0;
 
-        // 计算圆的面积和周长
+        // Calculate area and circumference
         double area = Math.PI * radius * radius;
         double perimeter = 2 * Math.PI * radius;
 
-        // 输出圆的面积和周长
-        System.out.println("圆的面积为：" + area);
-        System.out.println("圆的周长为：" + perimeter);
+        // Print the area and circumference
+        System.out.println("Area: " + area);
+        System.out.println("Circumference: " + perimeter);
     }
 }
 ```
 
-我们直接定义了圆的半径，并使用该半径直接计算出圆的面积和周长。
+This example uses a radius directly to calculate the area and circumference without modeling a separate circle object.
 
-### 创建一个对象用什么运算符？对象实例与对象引用有何不同？
+### Which operator creates an object? How do objects and references differ?
 
-使用 `new` 运算符可以创建对象实例。JVM 的堆用于分配类实例和数组；引用值可以保存在局部变量、对象字段、静态字段或数组元素中，并不一定存放在栈中。
+Use the `new` operator to create an instance of a class. The JVM heap holds class instances and arrays. Reference values may be stored in local variables, instance fields, static fields, or array elements—they do not necessarily reside on a stack.
 
-- 一个对象引用可以指向 0 个或 1 个对象（一根绳子可以不系气球，也可以系一个气球）；
-- 一个对象可以有 n 个引用指向它（可以用 n 条绳子系住一个气球）。
+- A reference can identify one object or contain `null`.
+- An object may have many references pointing to it.
 
-### ⭐️ 对象的相等和引用相等的区别
+Think of an object as a balloon and references as strings tied to it: several strings can point to the same balloon.
 
-- 对象相等通常由 `equals()` 定义，用于比较类型约定的逻辑状态或值。
-- 引用相等由 `==` 判断，表示两个引用是否指向同一个对象（或都为 `null`），Java 语言并不暴露或比较物理内存地址。
+### ⭐️ How do object equality and reference equality differ?
 
-这里举一个例子：
+- **Object equality** is generally defined by a class's `equals()` implementation, reflecting a logical equality contract.
+- **Reference equality**, tested by `==`, means that both references identify the same object or both are `null`. Java does not expose physical memory addresses through this comparison.
+
+For example:
 
 ```java
 String str1 = "hello";
 String str2 = new String("hello");
 String str3 = "hello";
-// 使用 == 比较字符串的引用相等
+// Use == to test reference identity
 System.out.println(str1 == str2);
 System.out.println(str1 == str3);
-// 使用 equals 方法比较字符串的相等
+// Use equals() to test content equality
 System.out.println(str1.equals(str2));
 System.out.println(str1.equals(str3));
 
 ```
 
-输出结果：
+Output:
 
 ```plain
 false
@@ -131,107 +129,105 @@ true
 true
 ```
 
-从上面的代码输出结果可以看出：
+The result shows:
 
-- `str1` 和 `str2` 不相等，而 `str1` 和 `str3` 相等。这是因为 `==` 运算符比较的是字符串的引用是否相等。
-- `str1`、 `str2`、`str3` 三者的内容都相等。这是因为 `equals` 方法比较的是字符串的内容，即使这些字符串的对象引用不同，只要它们的内容相等，就认为它们是相等的。
+- `str1` and `str2` refer to distinct objects, while `str1` and `str3` refer to the same object. The `==` operator compares their reference values.
+- All three strings have equal contents. `String.equals()` compares text even when two references point to different instances.
 
-### 如果一个类没有声明构造方法，该程序能正确执行吗？
+### Can a class work without declaring a constructor?
 
-构造方法是一种特殊的方法，主要作用是完成对象的初始化工作。
+Yes. Constructors initialize objects. If a class declares no constructors, the compiler generates a default no-argument constructor subject to the language's accessibility rules.
 
-如果一个类没有声明构造方法，也可以执行！因为一个类即使没有声明构造方法也会有默认的不带参数的构造方法。如果我们自己添加了类的构造方法（无论是否有参），Java 就不会添加默认的无参数的构造方法了。
+Once you declare any constructor, the compiler no longer supplies that default constructor. If your design or framework requires a no-argument constructor, declare one explicitly. The parentheses in `new MyClass()` are part of the constructor invocation.
 
-我们一直在不知不觉地使用构造方法，这也是为什么我们在创建对象的时候后面要加一个括号（因为要调用无参的构造方法）。如果我们重载了有参的构造方法，记得都要把无参的构造方法也写出来（无论是否用到），因为这可以帮助我们在创建对象的时候少踩坑。
+### What are the characteristics of constructors? Can they be overridden?
 
-### 构造方法有哪些特点？是否可被 override?
+- **Name:** the same as the class name.
+- **Return type:** a constructor has no declared return type, not even `void`.
+- **Execution:** invoked during object construction, not through ordinary method dispatch.
 
-构造方法具有以下特点：
+Constructors **cannot be overridden**, because they are not inherited methods, but they **can be overloaded** by using distinct parameter lists.
 
-- **名称与类名相同**：构造方法的名称必须与类名完全一致。
-- **没有返回值**：构造方法没有返回类型，且不能使用 `void` 声明。
-- **自动执行**：在生成类的对象时，构造方法会自动执行，无需显式调用。
+### ⭐️ What are the three main OOP principles?
 
-构造方法**不能被重写（override）**，但**可以被重载（overload）**。因此，一个类中可以有多个构造方法，这些构造方法可以具有不同的参数列表，以提供不同的对象初始化方式。
+#### Encapsulation
 
-### ⭐️ 面向对象三大特征
+Encapsulation hides implementation details and internal state behind an intentional public interface. Rather than allowing arbitrary code to modify fields, an object exposes operations that enforce its invariants.
 
-#### 封装
-
-封装是指把一个对象的状态信息（也就是属性）隐藏在对象内部，不允许外部对象直接访问对象的内部信息。但是可以提供一些可以被外界访问的方法来操作属性。就好像我们看不到挂在墙上的空调的内部的零件信息（也就是属性），但是可以通过遥控器（方法）来控制空调。如果属性不想被外界访问，我们大可不必提供方法给外界访问。但是如果一个类没有提供给外界访问的方法，那么这个类也没有什么意义了。就好像如果没有空调遥控器，那么我们就无法操控空凋制冷，空调本身就没有意义了（当然现在还有很多其他方法，这里只是为了举例子）。
+An air conditioner provides a useful analogy: its remote exposes controls while keeping its internal electronics hidden. Similarly, public methods expose supported behavior without requiring callers to manipulate internal object state. If a field should not be modified externally, the class can omit public setters.
 
 ```java
 public class Student {
-    private int id;//id属性私有化
-    private String name;//name属性私有化
+    private int id;// private id field
+    private String name;// private name field
 
-    //获取id的方法
+    // id getter
     public int getId() {
         return id;
     }
 
-    //设置id的方法
+    // id setter
     public void setId(int id) {
         this.id = id;
     }
 
-    //获取name的方法
+    // name getter
     public String getName() {
         return name;
     }
 
-    //设置name的方法
+    // name setter
     public void setName(String name) {
         this.name = name;
     }
 }
 ```
 
-#### 继承
+#### Inheritance
 
-不同类型的对象，相互之间经常有一定数量的共同点。例如，小明同学、小红同学、小李同学，都共享学生的特性（班级、学号等）。同时，每一个对象还定义了额外的特性使得他们与众不同。例如小明的数学比较好，小红的性格惹人喜爱；小李的力气比较大。继承是使用已存在的类的定义作为基础建立新类的技术，新类的定义可以增加新的数据或新的功能，也可以用父类的功能，但不能选择性地继承父类。通过使用继承，可以快速地创建新的类，可以提高代码的重用，程序的可维护性，节省大量创建新类的时间，提高我们的开发效率。
+Different objects can share features. Students, for instance, may share class assignments and student IDs but have different skills or personalities.
 
-**关于继承如下 3 点请记住：**
+**Inheritance** allows a subclass to reuse or extend an existing class's behavior. It can introduce new methods and fields or override inherited instance methods. This may reduce duplication, though it also couples the subclass to its superclass.
 
-1. 子类对象包含由父类声明的实例状态，但父类的 `private` 成员不会被子类继承，子类也不能直接访问这些成员。
-2. 子类可以拥有自己属性和方法，即子类可以对父类进行扩展。
-3. 子类可以用自己的方式实现父类的方法。（以后介绍）。
+Remember:
 
-#### 多态
+1. A subclass instance has state associated with its superclass, but superclass `private` members are not inherited as directly accessible subclass members.
+2. A subclass can add fields and methods of its own.
+3. A subclass can override eligible inherited methods to specialize behavior.
 
-多态，顾名思义，表示一个对象具有多种的状态，具体表现为父类的引用指向子类的实例。
+#### Polymorphism
 
-**多态的特点:**
+**Polymorphism** lets a common superclass or interface reference represent objects with different implementations.
 
-- 对象类型和引用类型之间具有继承（类）/实现（接口）的关系；
-- 引用类型变量发出的方法调用的到底是哪个类中的方法，必须在程序运行期间才能确定；
-- 多态不能调用“只在子类存在但在父类不存在”的方法；
-- 如果子类重写了父类的方法，真正执行的是子类重写的方法，如果子类没有重写父类的方法，执行的是父类的方法。
+- A reference's declared type must be compatible with the runtime object's class or implemented interface.
+- Overridden **instance methods** are selected through dynamic dispatch at runtime.
+- The reference's declared type determines which methods are accessible without a cast or other type refinement.
+- If the concrete subclass overrides a method, the subclass implementation executes; otherwise the inherited implementation executes.
 
 ```mermaid
 flowchart LR
-    subgraph OOP["面向对象三大特征"]
+    subgraph OOP["Three pillars of OOP"]
         style OOP fill:#F0F2F5,stroke:#E0E6ED,stroke-width:1.5px
 
-        subgraph Encapsulation["封装 Encapsulation"]
+        subgraph Encapsulation["Encapsulation"]
             style Encapsulation fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
-            E1["隐藏内部状态"]:::core
-            E2["提供公共方法"]:::core
-            E3["保护数据安全"]:::core
+            E1["Hide internal state"]:::core
+            E2["Provide public methods"]:::core
+            E3["Protect data"]:::core
         end
 
-        subgraph Inheritance["继承 Inheritance"]
+        subgraph Inheritance["Inheritance"]
             style Inheritance fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
-            I1["代码复用"]:::core
-            I2["扩展功能"]:::core
-            I3["单继承限制"]:::highlight
+            I1["Reuse code"]:::core
+            I2["Extend functionality"]:::core
+            I3["Single inheritance"]:::highlight
         end
 
-        subgraph Polymorphism["多态 Polymorphism"]
+        subgraph Polymorphism["Polymorphism"]
             style Polymorphism fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
-            P1["父类引用指向子类"]:::core
-            P2["运行时动态绑定"]:::core
-            P3["方法重写实现"]:::core
+            P1["Superclass reference to subclass"]:::core
+            P2["Runtime dispatch"]:::core
+            P3["Method overriding"]:::core
         end
     end
 
@@ -241,25 +237,21 @@ flowchart LR
     linkStyle default stroke-width:1.5px,opacity:0.8
 ```
 
-### ⭐️ 接口和抽象类有什么共同点和区别？
+### ⭐️ What are the similarities and differences between interfaces and abstract classes?
 
-#### 接口和抽象类的共同点
+#### Similarities
 
-- **实例化**：接口和抽象类都不能直接实例化，只能被实现（接口）或继承（抽象类）后才能创建具体的对象。
-- **抽象方法**：接口和抽象类都可以包含抽象方法。抽象方法没有方法体，必须在子类或实现类中实现。
+- **Instantiation:** neither an abstract class nor an interface can be directly instantiated. Concrete subclasses and implementers can be instantiated.
+- **Abstract methods:** both can declare abstract methods, which a concrete class must implement unless it inherits an appropriate implementation.
 
-#### 接口和抽象类的区别
+#### Differences
 
-- **设计目的**：接口主要用于对类的行为进行约束，你实现了某个接口就具有了对应的行为。抽象类主要用于代码复用，强调的是所属关系。
-- **继承和实现**：一个类只能继承一个类（包括抽象类），因为 Java 不支持多继承。但一个类可以实现多个接口，一个接口也可以继承多个其他接口。
-- **成员变量**：接口中的成员变量只能是 `public static final` 类型的，不能被修改且必须有初始值。抽象类的成员变量可以有任何修饰符（`private`, `protected`, `public`），可以在子类中被重新定义或赋值。
-- **方法**：
-  - Java 8 之前，接口中的方法默认是 `public abstract`，也就是只能有方法声明。自 Java 8 起，可以在接口中定义 `default`（默认） 方法和 `static`（静态）方法。 自 Java 9 起，接口可以包含 `private` 方法。
-  - 抽象类可以包含抽象方法和非抽象方法。抽象方法没有方法体，必须在子类中实现。非抽象方法有具体实现，可以直接在抽象类中使用或在子类中重写。
+- **Purpose:** an interface expresses a contract or capability; an abstract class is useful for shared state or implementation across related types.
+- **Inheritance:** a class extends at most one class but can implement many interfaces; an interface may extend multiple interfaces.
+- **Fields:** interface fields are implicitly `public static final` and require initializers. Abstract classes may declare mutable fields with different access modifiers.
+- **Methods:** abstract classes may define abstract and concrete methods. Prior to Java 8, interface instance methods were generally abstract. Java 8 added `default` and `static` interface methods; Java 9 added `private` interface methods.
 
-Java 8 为接口引入了 `default` 方法和 `static` 方法，Java 9 又允许接口声明 `private` 方法。这些方法让接口的使用更加灵活。
-
-Java 8 引入的 `default` 方法用于提供接口方法的默认实现，可以在实现类中被覆盖。这样就可以在不修改实现类的情况下向现有接口添加新功能，从而增强接口的扩展性和向后兼容性。
+Java 8's `default` methods give interfaces a reusable implementation that an implementing class may override. They can help libraries evolve interfaces without forcing every existing implementation to change.
 
 ```java
 public interface MyInterface {
@@ -269,7 +261,7 @@ public interface MyInterface {
 }
 ```
 
-Java 8 引入的 `static` 方法无法在实现类中被覆盖，只能通过接口名直接调用（`MyInterface.staticMethod()`），类似于类中的静态方法。`static` 方法通常用于定义一些通用的、与接口相关的工具方法，一般很少用。
+An interface's `static` methods cannot be overridden in an implementing class. Call them using the interface name, such as `MyInterface.staticMethod()`. They are often used for utilities associated with the interface.
 
 ```java
 public interface MyInterface {
@@ -279,39 +271,39 @@ public interface MyInterface {
 }
 ```
 
-Java 9 允许在接口中使用 `private` 方法。`private` 方法可以用于在接口内部共享代码，不对外暴露。
+Java 9 introduced `private` interface methods, which allow implementation code to be shared within an interface without exposing internal helpers publicly.
 
 ```java
 public interface MyInterface {
-    // default 方法
+    // Default method
     default void defaultMethod() {
         commonMethod();
     }
 
-    // static 方法
+    // Static method
     static void staticMethod() {
         commonMethod();
     }
 
-    // 私有静态方法，可以被 static 和 default 方法调用
+    // Private static helper callable by static and default methods
     private static void commonMethod() {
         System.out.println("This is a private method used internally.");
     }
 
-      // 实例私有方法，只能被 default 方法调用。
+      // Private instance method, callable by default methods
     private void instanceCommonMethod() {
         System.out.println("This is a private instance method used internally.");
     }
 }
 ```
 
-### 深拷贝和浅拷贝区别了解吗？什么是引用拷贝？
+### What are reference copies, shallow copies, and deep copies?
 
 ```mermaid
 flowchart LR
-    Copy["对象拷贝"] --> RefCopy["引用拷贝<br/>两个引用指向同一对象"]
-    Copy --> ShallowCopy["浅拷贝<br/>复制基本类型，共享引用类型"]
-    Copy --> DeepCopy["深拷贝<br/>递归复制所有属性"]
+    Copy["Object copies"] --> RefCopy["Reference copy<br/>Two references to one object"]
+    Copy --> ShallowCopy["Shallow copy<br/>Copy values; share referenced objects"]
+    Copy --> DeepCopy["Deep copy<br/>Recursively copy nested objects"]
 
     classDef main fill:#005D7B,color:#fff,rx:10,ry:10
     class Copy main
@@ -319,23 +311,21 @@ flowchart LR
     linkStyle default stroke-width:1.5px,opacity:0.8
 ```
 
-关于深拷贝和浅拷贝区别，我这里先给结论：
+The key distinctions are:
 
-- **浅拷贝**：浅拷贝会在堆上创建一个新的对象（区别于引用拷贝的一点），不过，如果原对象内部的属性是引用类型的话，浅拷贝会直接复制内部对象的引用地址，也就是说拷贝对象和原对象共用同一个内部对象。
-- **深拷贝**：深拷贝会完全复制整个对象，包括这个对象所包含的内部对象。
+- **Shallow copy:** creates a new outer object and copies its field values. If a field refers to another object, the copied field still refers to the **same nested object**.
+- **Deep copy:** creates another outer object and copies nested objects as required by the copying policy, rather than sharing those references.
 
-上面的结论没有完全理解的话也没关系，我们来看一个具体的案例！
+Consider an example.
 
-#### 浅拷贝
+#### Shallow copy
 
-浅拷贝的示例代码如下，我们这里实现了 `Cloneable` 接口，并重写了 `clone()` 方法。
-
-`clone()` 方法的实现很简单，直接调用的是父类 `Object` 的 `clone()` 方法。
+The following code implements `Cloneable` and overrides `clone()` to delegate to the `Object.clone()` implementation.
 
 ```java
 public class Address implements Cloneable{
     private String name;
-    // 省略构造函数、Getter&Setter方法
+    // Constructor, getter and setter omitted
     @Override
     public Address clone() {
         try {
@@ -348,7 +338,7 @@ public class Address implements Cloneable{
 
 public class Person implements Cloneable {
     private Address address;
-    // 省略构造函数、Getter&Setter方法
+    // Constructor, getter and setter omitted
     @Override
     public Person clone() {
         try {
@@ -361,20 +351,20 @@ public class Person implements Cloneable {
 }
 ```
 
-测试：
+Test:
 
 ```java
-Person person1 = new Person(new Address("武汉"));
+Person person1 = new Person(new Address("Wuhan"));
 Person person1Copy = person1.clone();
 // true
 System.out.println(person1.getAddress() == person1Copy.getAddress());
 ```
 
-从输出结构就可以看出， `person1` 的克隆对象和 `person1` 使用的仍然是同一个 `Address` 对象。
+The output shows that the original `person1` and its clone still refer to the **same `Address` instance**.
 
-#### 深拷贝
+#### Deep copy
 
-这里我们简单对 `Person` 类的 `clone()` 方法进行修改，连带着要把 `Person` 对象内部的 `Address` 对象一起复制。
+Now modify `Person.clone()` to create a separate copy of its `Address` instance as well.
 
 ```java
 @Override
@@ -389,88 +379,88 @@ public Person clone() {
 }
 ```
 
-测试：
+Test:
 
 ```java
-Person person1 = new Person(new Address("武汉"));
+Person person1 = new Person(new Address("Wuhan"));
 Person person1Copy = person1.clone();
 // false
 System.out.println(person1.getAddress() == person1Copy.getAddress());
 ```
 
-从输出结构就可以看出，显然 `person1` 的克隆对象和 `person1` 包含的 `Address` 对象已经是不同的了。
+The copied `Person` and its `Address` are now distinct from the originals.
 
-**那什么是引用拷贝呢？** 简单来说，引用拷贝就是两个不同的引用指向同一个对象。
+**What is a reference copy?** It is another reference variable pointing to the same object; no new object is created.
 
-我专门画了一张图来描述浅拷贝、深拷贝和引用拷贝：
+The diagram compares all three types:
 
-![图解浅拷贝、深拷贝和引用拷贝](https://oss.javaguide.cn/github/javaguide/java/basis/shallow&deep-copy.png)
+![Reference copy, shallow copy, and deep copy](https://oss.javaguide.cn/github/javaguide/java/basis/shallow&deep-copy.png)
 
 ## ⭐️ Object
 
-### Object 类的常见方法有哪些？
+### What common methods does Object provide?
 
-Object 类是一个特殊的类，是所有类的父类，主要提供了以下方法。需要注意，`finalize()` 自 JDK 9 起已被弃用，并在 JDK 18 中被标记为待移除，不应在新代码中使用：
+`Object` is the common superclass of Java classes and supplies fundamental methods. Note that `finalize()` was deprecated in Java 9 and marked for removal in Java 18. New code should not rely on finalization.
 
 ```java
 /**
- * native 方法，用于返回当前运行时对象的 Class 对象，使用了 final 关键字修饰，故不允许子类重写。
+ * Native final method returning the runtime Class object; cannot be overridden.
  */
 public final native Class<?> getClass()
 /**
- * native 方法，用于返回对象的哈希码，主要使用在哈希表中，比如 JDK 中的HashMap。
+ * Native method returning a hash code, used in structures such as HashMap.
  */
 public native int hashCode()
 /**
- * 用于比较 2 个引用是否指向同一个对象，String 类对该方法进行了重写以用于比较字符串的值是否相等。
+ * Checks reference identity by default; String overrides it to compare text.
  */
 public boolean equals(Object obj)
 /**
- * native 方法，用于创建并返回当前对象的一份拷贝。
+ * Native method creating and returning a copy of the object.
  */
 protected native Object clone() throws CloneNotSupportedException
 /**
- * 返回类的名字实例的哈希码的 16 进制的字符串。建议 Object 所有的子类都重写这个方法。
+ * Returns the class name followed by @ and a hexadecimal hash representation.
  */
 public String toString()
 /**
- * native 方法，并且不能重写。唤醒一个在此对象监视器上等待的线程(监视器相当于就是锁的概念)。如果有多个线程在等待只会任意唤醒一个。
+ * Native final method waking one thread waiting on this object's monitor.
  */
 public final native void notify()
 /**
- * native 方法，并且不能重写。跟 notify 一样，唯一的区别就是会唤醒在此对象监视器上等待的所有线程，而不是一个线程。
+ * Native final method waking all threads waiting on this object's monitor.
  */
 public final native void notifyAll()
 /**
- * native方法，并且不能重写。暂停线程的执行。注意：sleep 方法没有释放锁，而 wait 方法释放了锁 ，timeout 是等待时间。
+ * Native final method waiting on this object's monitor, releasing its monitor lock.
  */
 public final native void wait(long timeout) throws InterruptedException
 /**
- * 多了 nanos 参数，这个参数表示额外时间（以纳秒为单位，范围是 0-999999）。 所以超时的时间还需要加上 nanos 纳秒。。
+ * The nanos argument adds up to 999999 nanoseconds to the wait timeout.
  */
 public final void wait(long timeout, int nanos) throws InterruptedException
 /**
- * 跟之前的2个wait方法一样，只不过该方法一直等待，没有超时时间这个概念
+ * Waits without a timeout until notified or interrupted.
  */
 public final void wait() throws InterruptedException
 /**
- * 实例被垃圾回收器回收的时候触发的操作
+ * Obsolete finalization hook, deprecated and marked for removal.
  */
 protected void finalize() throws Throwable { }
 ```
 
-### == 和 equals() 的区别
+### How does == differ from equals()?
 
-**`==`** 对于基本类型和引用类型的作用效果是不同的：
+The `==` operator has different meanings for different operand types:
 
-- 对于基本数据类型来说，`==` 比较的是值。
-- 对于引用数据类型来说，`==` 比较引用是否指向同一个对象（或都为 `null`），不是比较物理内存地址。
+- For primitives, it compares primitive values.
+- For references, it checks whether two reference values identify the same object (or both are `null`), not whether two memory addresses are numerically identical.
 
-> 对于 `==` 来说，不管比较基本类型还是引用类型，其比较的都是操作数的值；引用值描述其所指向的对象，但 Java 语言不把它定义为可见的物理内存地址。
+> In both cases, `==` compares values. A Java reference is not specified to be a raw physical memory address.
 
-**`equals()`** 不能用于判断基本数据类型的变量，只能用来判断两个对象是否相等。`equals()` 方法存在于 `Object` 类中，而 `Object` 类是所有类的直接或间接父类，因此所有的类都有 `equals()` 方法。
+`equals()` belongs to `Object` and is inherited by Java classes. It compares objects, not primitive variables. Subclasses may override it to implement logical equality.
 
-`Object` 类 `equals()` 方法：
+The default `Object.equals()` implementation is:
 
 ```java
 public boolean equals(Object obj) {
@@ -478,29 +468,31 @@ public boolean equals(Object obj) {
 }
 ```
 
-`equals()` 方法存在两种使用情况：
+There are two common cases:
 
-- **类没有重写 `equals()` 方法**：通过 `equals()` 比较该类的两个对象时，等价于通过“==”比较这两个对象，使用的默认是 `Object` 类 `equals()` 方法。
-- **类重写了 `equals()` 方法**：一般我们都重写 `equals()` 方法来比较两个对象中的属性是否相等；若它们的属性相等，则返回 true（即，认为这两个对象相等）。
+- **No override:** the class inherits `Object.equals()`, which tests reference identity.
+- **Override:** the class defines a meaningful logical equality relation based on its state while respecting the required contract.
 
-举个例子（这里只是为了举例。实际上，你按照下面这种写法的话，像 IDEA 这种比较智能的 IDE 都会提示你将 `==` 换成 `equals()`）：
+For example (an IDE will usually suggest using `equals()` rather than `==` for string-content comparisons):
 
 ```java
-String a = new String("ab"); // a 为一个引用
-String b = new String("ab"); // b为另一个引用,对象的内容一样
-String aa = "ab"; // 放在常量池中
-String bb = "ab"; // 从常量池中查找
+String a = new String("ab"); // a is one reference
+String b = new String("ab"); // bis a different reference to an equal object
+String aa = "ab"; // from the string pool
+String bb = "ab"; // looked up in the string pool
 System.out.println(aa == bb);// true
 System.out.println(a == b);// false
 System.out.println(a.equals(b));// true
 System.out.println(42 == 42.0);// true
 ```
 
-`String` 中的 `equals` 方法是被重写过的，因为 `Object` 的 `equals` 方法判断两个引用是否指向同一个对象，而 `String` 的 `equals` 方法比较的是字符串的值。
+`String.equals()` is overridden to compare character contents, while `Object.equals()` tests reference identity.
 
-当使用字符串字面量创建 `String` 类型的对象（如 `String aa = "ab"`）时，虚拟机会在常量池中查找有没有已经存在的值和要创建的值相同的对象，如果有就把它赋给当前引用；如果没有，就在常量池中创建一个 `String` 对象并赋给当前引用。但当使用 `new` 关键字创建对象（如 `String a = new String("ab")`）时，虚拟机总是会在堆内存中**创建一个新的对象**并使用常量池中的值（如果没有，会先在字符串常量池中创建字符串对象 "ab"）进行初始化，然后赋给当前引用。
+A string literal such as `String aa = "ab"` refers to an interned string. The JVM can reuse a matching object already in the string pool. If none is present, it creates or interns the required object.
 
-`String` 类 `equals()` 方法：
+By contrast, `new String("ab")` creates a distinct object initialized from the literal contents, even if the string pool already contains an equal string.
+
+The `String.equals()` implementation is:
 
 ```java
 public boolean equals(Object anObject) {
@@ -526,86 +518,74 @@ public boolean equals(Object anObject) {
 }
 ```
 
-### hashCode() 有什么用？
+### What does hashCode() do?
 
-`hashCode()` 的作用是获取哈希码（`int` 整数），也称为散列码。这个哈希码的作用是确定该对象在哈希表中的索引位置。
+The `hashCode()` method returns an `int` hash code, allowing hash-based data structures to narrow down where an object can be found.
 
-![hashCode() 方法](https://oss.javaguide.cn/github/javaguide/java/basis/java-hashcode-method.png)
+![Java hashCode() method](https://oss.javaguide.cn/github/javaguide/java/basis/java-hashcode-method.png)
 
-`hashCode()` 定义在 JDK 的 `Object` 类中，这就意味着 Java 中的任何类都包含有 `hashCode()` 函数。另外需要注意的是：`Object` 的 `hashCode()` 方法是本地方法，也就是用 C 语言或 C++ 实现的。
+Every Java class inherits or overrides `Object.hashCode()`. Its implementation is native in common JVM implementations.
 
-> ⚠️ 注意：该方法在 **Oracle OpenJDK8** 中默认是 “使用线程局部状态来实现 Marsaglia's xor-shift 随机数生成”, 并不是 “地址” 或者 “地址转换而来”, 不同 JDK/VM 可能不同。在 **Oracle OpenJDK8** 中有六种生成方式（其中第五种是返回地址）, 通过添加 VM 参数: -XX:hashCode=4 启用第五种。参考源码:
+> **Implementation detail:** In certain OpenJDK 8 HotSpot builds, identity hashes can be derived from a thread-local Marsaglia xorshift pseudorandom generator, not directly from memory addresses. Exact behavior varies by implementation. Historical HotSpot implementations offered multiple hash strategies controlled by flags such as `-XX:hashCode=4`. See:
 >
-> - <https://hg.openjdk.org/jdk8u/jdk8u/hotspot/file/87ee5ee27509/src/share/vm/runtime/globals.hpp>（1127 行）
-> - <https://hg.openjdk.org/jdk8u/jdk8u/hotspot/file/87ee5ee27509/src/share/vm/runtime/synchronizer.cpp>（537 行开始）
+> - <https://hg.openjdk.org/jdk8u/jdk8u/hotspot/file/87ee5ee27509/src/share/vm/runtime/globals.hpp> (around line 1127)
+> - <https://hg.openjdk.org/jdk8u/jdk8u/hotspot/file/87ee5ee27509/src/share/vm/runtime/synchronizer.cpp> (around line 537)
 
 ```java
 public native int hashCode();
 ```
 
-散列表存储的是键值对(key-value)，它的特点是：**能根据“键”快速的检索出对应的“值”。这其中就利用到了散列码！（可以快速找到所需要的对象）**
+Hash tables support efficient lookup by mapping keys to buckets using their hash values.
 
-### 为什么要有 hashCode？
+### Why do we need hashCode()?
 
-我们以“HashSet 如何检查重复”为例子来说明为什么要有 hashCode？
+Consider how `HashSet` detects duplicates. When inserting an object, it calls `hashCode()`, applies a hash-spreading function, and selects a bucket.
 
-当我们把对象加入 HashSet 时，HashSet 会先调用对象的 `hashCode()` 方法，得到一个“哈希值”，并通过内部散列函数对这个哈希值再做一次简单的转换（比如取余），决定这条数据应该放进底层数组的哪一个桶（bucket，对应到底层数组的某个位置）：
+1. If the bucket is empty, it adds a new entry.
+2. If entries already occupy the bucket, it checks candidate entries in a linked list or tree:
+   - If the hash values differ, the candidate is not equal.
+   - When hashes match, `equals()` checks logical equality.
+     - If `equals()` returns `true`, the set already contains an equivalent entry.
+     - Otherwise, it adds a new entry.
 
-1. 如果该桶当前是空的，就直接将对象对应的节点插入到这个桶中。
-2. 如果该桶中已经有其他元素，HashSet 会在这个桶对应的链表或红黑树中逐个比较：
-   - 对于**哈希值不同**的节点，直接跳过；
-   - 对于**哈希值相同**的节点，则会进一步调用 equals() 方法来检查这两个对象是否“相等”：
-     – 如果 `equals()` 返回 true，说明集合中已经存在与当前对象等价的元素，`HashSet` 就不会再次加入它；
-     – 如果返回 false， 则认为是新元素，会将该对象作为一个新节点加入到**同一个桶**的链表或红黑树中。
+Hashing reduces the number of potential equality comparisons.
 
-通过先利用 `hashCode()` 将候选范围缩小到同一个桶内，再在桶内少量元素上调用 `equals()` 做精确判断，`HashSet` 大大减少了 `equals()` 的调用次数，从而提高了查找和插入的执行效率。
+**Why does Java provide both hashCode() and equals()?**
 
-**那为什么 JDK 还要同时提供这两个方法呢？**
+Hash-based collections such as `HashMap` and `HashSet` use hashes to locate candidate entries and `equals()` to distinguish truly equal values from collisions.
 
-这是因为在一些容器（比如 `HashMap`、`HashSet`）中，有了 `hashCode()` 之后，判断元素是否在对应容器中的效率会更高（参考添加元素进 `HashSet` 的过程）！
+**Why not use hashCode() alone?**
 
-我们在前面也提到了添加元素进 `HashSet` 的过程，如果 `HashSet` 在对比的时候，同样的 `hashCode` 有多个对象，它会继续使用 `equals()` 来判断是否真的相同。也就是说 `hashCode` 帮助我们大大缩小了查找成本。
+Different objects can share a hash value; this is called a **hash collision**. Equal hash codes do not establish logical equality.
 
-**那为什么不只提供 `hashCode()` 方法呢？**
+In summary:
 
-这是因为两个对象的 `hashCode` 值相等并不代表两个对象就相等。
+- Matching hash codes **do not imply** equal objects.
+- Hash collisions require additional equality comparisons.
+- Under the `equals()`/`hashCode()` contract, objects with different hashes cannot be equal.
 
-**那为什么两个对象有相同的 `hashCode` 值，它们也不一定是相等的？**
+### Why must hashCode() also be overridden when equals() is overridden?
 
-因为 `hashCode()` 所使用的哈希算法也许刚好会让多个对象传回相同的哈希值。越糟糕的哈希算法越容易碰撞，但这也与数据值域分布的特性有关（所谓哈希碰撞就是指不同的对象得到相同的 `hashCode` )。
+Java requires that if `a.equals(b)` returns `true`, both objects must have the same hash code. Overriding `equals()` while retaining an incompatible `hashCode()` can violate this rule, leading to incorrect behavior in `HashMap`, `HashSet`, and similar collections.
 
-总结下来就是：
+**Think about it:** What happens if two distinct objects represent an equal logical key but end up in different hash buckets?
 
-- 如果两个对象的 `hashCode` 值相等，那这两个对象不一定相等（哈希碰撞）。
-- 如果两个对象的 `hashCode` 值相等并且 `equals()` 方法也返回 `true`，我们才认为这两个对象相等。
-- 如果两个对象的 `hashCode` 值不相等，我们就可以直接认为这两个对象不相等。
+**Remember:**
 
-相信大家看了我前面对 `hashCode()` 和 `equals()` 的介绍之后，下面这个问题已经难不倒你们了。
+- Equal objects must have equal hash codes.
+- Equal hash codes do not imply equal objects.
 
-### 为什么重写 equals() 时必须重写 hashCode() 方法？
-
-因为两个相等的对象的 `hashCode` 值必须是相等。也就是说如果 `equals` 方法判断两个对象是相等的，那这两个对象的 `hashCode` 值也要相等。
-
-如果重写 `equals()` 时没有重写 `hashCode()` 方法的话就可能会导致 `equals` 方法判断是相等的两个对象，`hashCode` 值却不相等。
-
-**思考**：重写 `equals()` 时没有重写 `hashCode()` 方法的话，使用 `HashMap` 可能会出现什么问题。
-
-**总结**：
-
-- `equals` 方法判断两个对象是相等的，那这两个对象的 `hashCode` 值也要相等。
-- 两个对象有相同的 `hashCode` 值，他们也不一定是相等的（哈希碰撞）。
-
-更多关于 `hashCode()` 和 `equals()` 的内容可以查看：[Java hashCode() 和 equals()的若干问题解答](https://www.cnblogs.com/skywang12345/p/3324958.html)
+Further reading: [Java hashCode and equals questions](https://www.cnblogs.com/skywang12345/p/3324958.html).
 
 ## String
 
-### ⭐️ String、StringBuffer、StringBuilder 的区别？
+### ⭐️ How do String, StringBuffer, and StringBuilder differ?
 
-**可变性**
+**Mutability**
 
-`String` 是不可变的（后面会详细分析原因），每次修改都会生成新的对象，并将引用指向新的实例，而 `StringBuffer` 和 `StringBuilder` 都是可变的，它们在修改字符串时不会创建新对象，而是直接在原有字符数组上进行操作。
+`String` is immutable: a method that appears to change it creates or returns another string rather than modifying an existing string's contents. `StringBuilder` and `StringBuffer` are mutable and can update their buffers in place.
 
-`StringBuilder` 与 `StringBuffer` 都继承自 `AbstractStringBuilder` 类，在 `AbstractStringBuilder` 中也是使用字符数组保存字符串，不过没有使用 `final` 和 `private` 关键字修饰，最关键的是这个 `AbstractStringBuilder` 类还提供了很多修改字符串的方法比如 `append` 方法。
+Both builder classes extend `AbstractStringBuilder` and share operations such as `append()`, `insert()`, and `indexOf()`. Their internal data representation differs across JDK versions.
 
 ```java
 abstract class AbstractStringBuilder implements Appendable, CharSequence {
