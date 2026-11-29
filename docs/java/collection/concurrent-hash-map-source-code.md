@@ -435,9 +435,9 @@ public V get(Object key) {
 private final Node<K,V>[] initTable() {
     Node<K,V>[] tab; int sc;
     while ((tab = table) == null || tab.length == 0) {
-        //　如果 sizeCtl < 0 ,说明另外的线程执行CAS 成功，正在进行初始化。
+        // If sizeCtl is negative, another thread is initializing the table
         if ((sc = sizeCtl) < 0)
-            // 让出 CPU 使用权
+            // Yield the CPU while waiting
             Thread.yield(); // lost initialization race; just spin
         else if (U.compareAndSwapInt(this, SIZECTL, sc, -1)) {
             try {
@@ -476,18 +476,18 @@ public V put(K key, V value) {
 
 /** Implementation for put and putIfAbsent */
 final V putVal(K key, V value, boolean onlyIfAbsent) {
-    // key 和 value 不能为空
+    // Null keys and values are forbidden
     if (key == null || value == null) throw new NullPointerException();
     int hash = spread(key.hashCode());
     int binCount = 0;
     for (Node<K,V>[] tab = table;;) {
-        // f = 目标位置元素
-        Node<K,V> f; int n, i, fh;// fh 后面存放目标位置的元素 hash 值
+        // f is the node at the selected bucket index
+        Node<K,V> f; int n, i, fh; // fh stores the target node's hash
         if (tab == null || (n = tab.length) == 0)
-            // 数组桶为空，初始化数组桶（自旋+CAS)
+            // Initialize an absent table using CAS and retry
             tab = initTable();
         else if ((f = tabAt(tab, i = (n - 1) & hash)) == null) {
-            // 桶内为空，CAS 放入，不加锁，成功了就直接 break 跳出
+            // CAS insert into an empty bucket without acquiring a bin lock
             if (casTabAt(tab, i, null,new Node<K,V>(hash, key, value, null)))
                 break;  // no lock when adding to empty bin
         }
@@ -495,13 +495,13 @@ final V putVal(K key, V value, boolean onlyIfAbsent) {
             tab = helpTransfer(tab, f);
         else {
             V oldVal = null;
-            // 使用 synchronized 加锁加入节点
+            // Use synchronized to protect a nonempty bin update
             synchronized (f) {
                 if (tabAt(tab, i) == f) {
-                    // 说明是链表
+                    // Ordinary linked-chain bucket
                     if (fh >= 0) {
                         binCount = 1;
-                        // 循环加入新的或者覆盖节点
+                        // Walk the chain, inserting or updating the key
                         for (Node<K,V> e = f;; ++binCount) {
                             K ek;
                             if (e.hash == hash &&
@@ -521,7 +521,7 @@ final V putVal(K key, V value, boolean onlyIfAbsent) {
                         }
                     }
                     else if (f instanceof TreeBin) {
-                        // 红黑树
+                        // Red-black tree bucket
                         Node<K,V> p;
                         binCount = 2;
                         if ((p = ((TreeBin<K,V>)f).putTreeVal(hash, key,
@@ -566,21 +566,21 @@ get 流程比较简单，直接过一遍源码。
 ```java
 public V get(Object key) {
     Node<K,V>[] tab; Node<K,V> e, p; int n, eh; K ek;
-    // key 所在的 hash 位置
+    // Calculate the bucket index for this key
     int h = spread(key.hashCode());
     if ((tab = table) != null && (n = tab.length) > 0 &&
         (e = tabAt(tab, (n - 1) & h)) != null) {
-        // 如果指定位置元素存在，头结点hash值相同
+        // Check whether the first node is the desired key
         if ((eh = e.hash) == h) {
             if ((ek = e.key) == key || (ek != null && key.equals(ek)))
-                // key hash 值相等，key值相同，直接返回元素 value
+                // If hashes and keys match, return this node's value
                 return e.val;
         }
         else if (eh < 0)
-            // 头结点hash值小于0，说明正在扩容或者是红黑树，find查找
+            // A negative head hash indicates a forwarding or tree bin node
             return (p = e.find(h, key)) != null ? p.val : null;
         while ((e = e.next) != null) {
-            // 是链表，遍历查找
+            // Otherwise traverse the linked chain
             if (e.hash == h &&
                 ((ek = e.key) == key || (ek != null && key.equals(ek))))
                 return e.val;
