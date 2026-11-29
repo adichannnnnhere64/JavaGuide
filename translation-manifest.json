@@ -89,6 +89,20 @@
       "sourcePath": "docs/java/basis/java-basic-questions-03.md",
       "sourceRevision": "a67570a0",
       "sourceBlobSha": "49d7cb2e7b7bcd5c00abecb78d8b52e8db060690"
+    },
+    "docs/java/basis/generics-and-wildcards.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/generics-and-wildcards.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "17b9c982a6280689d230029c076eae7dbe8c7670"
+    },
+    "docs/java/basis/serialization.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/serialization.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "04470673a6f878ff982840ca89cfc5b6118ea293"
     }
   },
   "rules": [
@@ -116,17 +130,17 @@
     ],
     "remaining": []
   },
-  "note": "Twelve translated Markdown pages are tracked: homepage, five Java landing pages and six full Java articles (pass-by-value, money long vs BigDecimal, reflection, keywords, BigDecimal and Java interview questions part 3). Hundreds of other pages remain in Chinese. PR #1 is open; GitHub MCP merge returns 403, so user must merge in GitHub.",
+  "note": "14 English draft Markdown pages are now tracked (homepage, five Java landing pages and eight technical articles). Remaining articles, including Java basics interview questions Parts 1 and 2, require translation. All drafts require CI and technical review. PR #1 remains unmerged due 403 GitHub integration merge permission; user can manually squash/merge in GitHub.",
   "validation": {
     "markdownStructure": "source/translation code-fence parity verified for the two translated full articles",
     "originalLinks": "all source Markdown link destinations preserved across seven translated Java pages",
     "chineseProse": "no Chinese characters found in the eight tracked translated pages",
     "automatedChecks": "scripts/validate-translations.mjs and .github/workflows/english-translation-ci.yml added",
-    "vuepressBuild": "Latest changes awaiting CI; prior English translation validation and Docs Test succeeded on an earlier PR commit.",
+    "vuepressBuild": "Awaiting CI for newest translations; previous workflow run #18 passed on earlier head.",
     "internalLinkResolution": "CI docs test passed on b2df6ac9; latest commits need fresh check",
     "technicalReview": "pending",
     "review": "pending",
-    "latestContentQA": "The Java interview questions Part 3 article retained all 43 H2-H4 headings, 40 code-fence boundaries, image assets, and source URLs; no Chinese characters remain. Keyword summary and BigDecimal similarly preserve code and source links.",
+    "latestContentQA": "Generics/Wildcards and Serialization: complete English prose drafts, original URLs/images retained, source heading/fence counts matched; original sample code kept with comments translated.",
     "build": "Awaiting CI on current branch head"
   }
 }
