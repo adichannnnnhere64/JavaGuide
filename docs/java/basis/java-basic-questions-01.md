@@ -544,37 +544,37 @@ xixi
 haha
 ```
 
-## ⭐️ 基本数据类型
+## ⭐️ Primitive data types
 
-### Java 中的几种基本数据类型了解么？
+### What are Java's primitive data types?
 
-Java 中有 8 种基本数据类型，分别为：
+Java defines eight primitive types:
 
-- 6 种数字类型：
-  - 4 种整数型：`byte`、`short`、`int`、`long`
-  - 2 种浮点型：`float`、`double`
-- 1 种字符类型：`char`
-- 1 种布尔型：`boolean`。
+- Six numeric types:
+  - Four integral types: `byte`, `short`, `int`, and `long`.
+  - Two floating-point types: `float` and `double`.
+- One character type: `char`.
+- One boolean type: `boolean`.
 
 ```mermaid
 flowchart TB
-    Root["Java 8种基本数据类型"] --> Numeric["数字类型（6种）"]
-    Root --> Char["字符类型"]
-    Root --> Bool["布尔类型"]
+    Root["Java's 8 primitive types"] --> Numeric["Numeric types (6)"]
+    Root --> Char["Character"]
+    Root --> Bool["Boolean"]
 
-    Numeric --> IntType["整数型（4种）"]
-    Numeric --> FloatType["浮点型（2种）"]
+    Numeric --> IntType["Integral types (4)"]
+    Numeric --> FloatType["Floating-point types (2)"]
 
-    IntType --> byte["byte<br/>8位"]
-    IntType --> short["short<br/>16位"]
-    IntType --> int["int<br/>32位"]
-    IntType --> long["long<br/>64位"]
+    IntType --> byte["byte<br/>8 bits"]
+    IntType --> short["short<br/>16 bits"]
+    IntType --> int["int<br/>32 bits"]
+    IntType --> long["long<br/>64 bits"]
 
-    FloatType --> float["float<br/>32位"]
-    FloatType --> double["double<br/>64位"]
+    FloatType --> float["float<br/>32 bits"]
+    FloatType --> double["double<br/>64 bits"]
 
-    Char --> char["char<br/>16位"]
-    Bool --> boolean["boolean<br/>存储大小未规定"]
+    Char --> char["char<br/>16 bits"]
+    Bool --> boolean["boolean<br/>Storage size unspecified"]
 
     classDef root fill:#E99151,color:#fff,rx:10,ry:10
     classDef category fill:#00838F,color:#fff,rx:10,ry:10
@@ -587,72 +587,74 @@ flowchart TB
     linkStyle default stroke-width:1.5px,opacity:0.8
 ```
 
-这 8 种基本数据类型的默认值以及所占空间的大小如下：
+Here are the widths, default field values, and value ranges:
 
-| 基本类型  | 位数   | 字节   | 默认值   | 取值范围                                                                                       |
-| :-------- | :----- | :----- | :------- | ---------------------------------------------------------------------------------------------- |
-| `byte`    | 8      | 1      | 0        | -128 ~ 127                                                                                     |
-| `short`   | 16     | 2      | 0        | -32768（-2^15） ~ 32767（2^15 - 1）                                                            |
-| `int`     | 32     | 4      | 0        | -2147483648 ~ 2147483647                                                                       |
-| `long`    | 64     | 8      | 0L       | -9223372036854775808（-2^63） ~ 9223372036854775807（2^63 -1）                                 |
-| `char`    | 16     | 2      | '\u0000' | 0 ~ 65535（2^16 - 1）                                                                          |
-| `float`   | 32     | 4      | 0f       | 约 -3.4028235E38 ~ 3.4028235E38，最小正非零值约 1.4E-45，另含 ±0、±∞、NaN                      |
-| `double`  | 64     | 8      | 0d       | 约 -1.7976931348623157E308 ~ 1.7976931348623157E308，最小正非零值约 4.9E-324，另含 ±0、±∞、NaN |
-| `boolean` | 未规定 | 未规定 | false    | true、false                                                                                    |
+| Primitive type | Bits | Bytes | Default field value | Range |
+| --- | --- | --- | --- | --- |
+| `byte` | 8 | 1 | 0 | -128 to 127 |
+| `short` | 16 | 2 | 0 | -32768 to 32767 |
+| `int` | 32 | 4 | 0 | -2147483648 to 2147483647 |
+| `long` | 64 | 8 | 0L | -9223372036854775808 to 9223372036854775807 |
+| `char` | 16 | 2 | `'\u0000'` | 0 to 65535 |
+| `float` | 32 | 4 | 0.0f | Approximately ±3.4028235E38; smallest positive nonzero value approximately 1.4E-45, plus ±0, ±infinity and NaN |
+| `double` | 64 | 8 | 0.0d | Approximately ±1.7976931348623157E308; smallest positive nonzero value approximately 4.9E-324, plus ±0, ±infinity and NaN |
+| `boolean` | Not specified | Not specified | false | `true` or `false` |
 
-可以看到，像 `byte`、`short`、`int`、`long` 能表示的最大正数都减 1 了。这是为什么呢？这是因为在二进制补码表示法中，最高位是用来表示符号的（0 表示正数，1 表示负数），其余位表示数值部分。所以，如果我们要表示最大的正数，我们需要把除了最高位之外的所有位都设为 1。如果我们再加 1，就会导致溢出，变成一个负数。
+**Why is the largest signed positive integer one less than the magnitude of the smallest negative integer?** Signed integers use two's-complement representation, which has one zero value and one more negative value than positive values. For example, an 8-bit `byte` represents values from -128 to 127.
 
-对于 `boolean`，官方文档未明确定义，它依赖于 JVM 厂商的具体实现。逻辑上理解是占用 1 位，但是实际中会考虑计算机高效存储因素。
+The Java language specifies the logical values of `boolean`, but not a universal number of bytes occupied by every boolean. Storage depends on the JVM and use case.
 
-另外，Java 的每种基本类型所占存储空间的大小不会像其他大多数语言那样随机器硬件架构的变化而变化。这种所占存储空间大小的不变性是 Java 程序比用其他大多数语言编写的程序更具可移植性的原因之一（《Java 编程思想》2.2 节有提到）。
+Java's numeric primitive widths are specified by the language and do not vary between processor architectures. This helps make programs portable.
 
-**注意：**
+**Important notes:**
 
-1. 整数字面量默认按 `int` 解析；超出 `int` 范围或需要显式写成 `long` 字面量时，应在数值后加 **L**。能通过赋值转换表示的 `int` 字面量可以直接赋给 `long`，例如 `long n = 1;`。
-2. 带小数点或指数的浮点字面量默认是 `double`，赋给 `float` 时通常需要加 **f 或 F**；整数字面量在可转换时可直接赋给 `float`，例如 `float n = 1;`。
-3. `char a = 'h'`char :单引号，`String a = "hello"` :双引号。
+1. Integer literals are ordinarily `int`. Use the `L` suffix for `long` literals, especially when values exceed `int` range. A smaller literal may widen automatically: `long n = 1;`.
+2. A floating-point literal with a decimal point or exponent is ordinarily `double`. Append `f` or `F` for `float`. A suitable integer literal can also convert to `float`, as in `float n = 1;`.
+3. Use single quotes for a `char` literal (such as `'h'`) and double quotes for a `String` literal (such as `"hello"`).
 
-这八种基本类型都有对应的包装类分别为：`Byte`、`Short`、`Integer`、`Long`、`Float`、`Double`、`Character`、`Boolean`。
+The eight corresponding wrapper classes are `Byte`, `Short`, `Integer`, `Long`, `Float`, `Double`, `Character`, and `Boolean`.
 
-### 基本类型和包装类型的区别？
+### What are the differences between primitive and wrapper types?
 
-- **用途**：除了定义一些常量和局部变量之外，我们在其他地方比如方法参数、对象属性中很少会使用基本类型来定义变量。并且，包装类型可用于泛型，而基本类型不可以。
-- **存储方式**：基本数据类型的局部变量保存在当前栈帧的局部变量表中，基本数据类型的实例字段属于对象状态。包装类型属于对象类型，其实例通常分配在堆中，但 JIT 可能通过逃逸分析和标量替换消除实际分配。
-- **占用空间**：相比于包装类型（对象类型）， 基本数据类型占用的空间往往非常小。
-- **默认值**：成员变量包装类型不赋值就是 `null`，而基本类型有默认值且不是 `null`。
-- **比较方式**：对于基本数据类型来说，`==` 比较的是值。对于包装数据类型来说，`==` 比较两个引用是否指向同一个对象（或都为 `null`）。比较包装对象表示的数值通常使用 `equals()` 或相应的 `compare()`/`compareTo()` 方法。
+- **Usage:** primitives are useful for local variables, fields, and parameters. Wrappers are reference types and can be used as generic type arguments.
+- **Storage:** primitive local variables are represented in stack-frame local-variable tables (or optimized by the JVM). Primitive instance fields belong to objects. Wrapper instances are generally heap objects, although optimizing JVMs may eliminate some allocations.
+- **Size:** primitives typically avoid the object overhead associated with wrappers.
+- **Default values:** primitive fields have non-null default values such as zero or false. Wrapper reference fields default to `null`.
+- **Equality:** `==` compares primitive values, but reference identity when both operands are wrappers. To compare wrapper numeric values, use `equals()` or the appropriate comparison API.
 
-**为什么说对象实例通常存在于堆中呢？** JVM 规范将堆定义为分配类实例和数组的运行时数据区。不过，JIT 可以通过逃逸分析和标量替换消除某些对象的实际分配，这不等同于必须把完整对象分配到栈上。
+**Do objects always physically live on the heap?** The JVM specifies heap allocation for objects and arrays, but an optimizing JIT may eliminate a physical allocation using escape analysis and scalar replacement. This does not imply that every optimized object is allocated as a complete object on the stack.
 
-⚠️ 注意：**基本数据类型存放在栈中是一个常见的误区！** 基本数据类型的存储位置取决于变量种类：局部变量保存在栈帧的局部变量表中，实例字段属于堆中对象的一部分；静态字段属于类，具体存储方式由 JVM 实现决定，不能笼统地说在方法区或元空间中。
+**A common misconception:** primitive types do not *always* live on the stack. Their location depends on whether they are local variables, instance fields, or static fields.
 
 ```java
 public class Test {
-    // 成员变量，存放在堆中
+    // Instance field stored with the object on the heap
     int a = 10;
-    // 静态字段的存储属于 JVM 实现细节；在 JDK 8 及之后的 HotSpot 中位于 Java 堆。
-    // 变量属于类，不属于对象。
+    // Static fields are a JVM implementation detail; on JDK 8+ HotSpot their values are on the Java heap.
+    // Static field belongs to the class rather than individual objects.
     static int b = 20;
 
     public void method() {
-        // 局部变量，存放在栈中
+        // Local variable in a stack frame
         int c = 30;
-        static int d = 40; // 编译错误，不能在方法中使用 static 修饰局部变量
+        static int d = 40; // Compile error: local variables cannot be static
     }
 }
 ```
 
-### 包装类型的缓存机制了解么？
+### What is the wrapper-class caching mechanism?
 
-Java 基本数据类型的包装类型的大部分都用到了缓存机制来提升性能。
+Several wrapper classes cache commonly used values to avoid allocating a new instance every time.
 
-`Byte`,`Short`,`Integer`,`Long` 这 4 种包装类默认创建了数值 **[-128，127]** 的相应类型的缓存数据，`Character` 创建了数值在 **[0,127]** 范围的缓存数据，`Boolean` 直接返回 `TRUE` or `FALSE`。
+- `Byte`, `Short`, `Integer`, and `Long` generally cache values from -128 to 127.
+- `Character` normally caches values from 0 to 127.
+- `Boolean` returns its predefined `TRUE` or `FALSE` instance.
 
-对于 `Integer`，可以通过 JVM 参数 `-XX:AutoBoxCacheMax=<size>` 修改缓存上限，但不能修改下限 -128。实际使用时，并不建议设置过大的值，避免浪费内存，甚至是 OOM。
+HotSpot permits expanding the upper bound of the `Integer` cache with `-XX:AutoBoxCacheMax=<size>`, without changing the lower bound of -128. Oversized caches can waste memory.
 
-对于 `Byte`,`Short`,`Long` ,`Character` 没有类似 `-XX:AutoBoxCacheMax` 参数可以修改，因此缓存范围是固定的，无法通过 JVM 参数调整。`Boolean` 则直接返回预定义的 `TRUE` 和 `FALSE` 实例，没有缓存范围的概念。
+The other wrapper classes do not expose that same tuning flag.
 
-**Integer 缓存源码：**
+**Integer cache implementation:**
 
 ```java
 public static Integer valueOf(int i) {
@@ -670,7 +672,7 @@ private static class IntegerCache {
 }
 ```
 
-**`Character` 缓存源码:**
+**`Character` cache implementation:**
 
 ```java
 public static Character valueOf(char c) {
@@ -691,7 +693,7 @@ private static class CharacterCache {
 }
 ```
 
-**`Boolean` 缓存源码：**
+**`Boolean` cache implementation:**
 
 ```java
 public static Boolean valueOf(boolean b) {
@@ -699,25 +701,25 @@ public static Boolean valueOf(boolean b) {
 }
 ```
 
-如果超出对应范围仍然会去创建新的对象，缓存的范围区间的大小只是在性能和资源之间的权衡。
+Values outside the relevant cached range may require a new object. The cache size balances memory usage against allocation overhead.
 
-两种浮点数类型的包装类 `Float`,`Double` 并没有实现缓存机制。
+`Float` and `Double` do not have the same integral-value caching behavior.
 
 ```java
 Integer i1 = 33;
 Integer i2 = 33;
-System.out.println(i1 == i2);// 输出 true
+System.out.println(i1 == i2);// prints true
 
 Float i11 = 333f;
 Float i22 = 333f;
-System.out.println(i11 == i22);// 输出 false
+System.out.println(i11 == i22);// prints false
 
 Double i3 = 1.2;
 Double i4 = 1.2;
-System.out.println(i3 == i4);// 输出 false
+System.out.println(i3 == i4);// prints false
 ```
 
-下面我们来看一个问题：下面的代码的输出结果是 `true` 还是 `false` 呢？
+What does the following code print: `true` or `false`?
 
 ```java
 Integer i1 = 40;
@@ -725,39 +727,35 @@ Integer i2 = new Integer(40);
 System.out.println(i1==i2);
 ```
 
-`Integer i1=40` 这一行代码会发生装箱，也就是说这行代码等价于 `Integer i1=Integer.valueOf(40)`。因此，`i1` 直接使用的是缓存中的对象。而 `Integer i2 = new Integer(40)` 会直接创建新的对象。
+The declaration `Integer i1 = 40` triggers autoboxing, using `Integer.valueOf(40)`, which normally returns a cached instance. In contrast, `new Integer(40)` creates a new instance. The constructor is deprecated and should not be used in new code.
 
-因此，答案是 `false`。你答对了吗？
-
-记住：**所有整型包装类对象之间值的比较，全部使用 equals 方法比较**。
+Therefore, the result of `i1 == i2` is **`false`**, even though both objects represent the number 40. Prefer value-based comparison such as `equals()` rather than depending on the cache's reference identity.
 
 ![](https://oss.javaguide.cn/github/javaguide/up-1ae0425ce8646adfb768b5374951eeb820d.png)
 
-### 自动装箱与拆箱了解吗？原理是什么？
+### What are autoboxing and unboxing?
 
-**什么是自动拆装箱？**
-
-- **装箱（Boxing）**：将基本类型用它们对应的引用类型包装起来；
-- **拆箱（Unboxing）**：将包装类型转换为基本数据类型；
+- **Boxing:** converting a primitive value into an instance of its wrapper class.
+- **Unboxing:** converting a wrapper object into the corresponding primitive value.
 
 ```mermaid
 flowchart LR
-  subgraph Row["装箱与拆箱对比"]
+  subgraph Row["Boxing vs. unboxing"]
     direction LR
     style Row fill:#F0F2F5,stroke:#E0E6ED,stroke-width:1.5px
 
-    subgraph Unboxing["拆箱过程"]
+    subgraph Unboxing["Unboxing process"]
       direction LR
       style Unboxing fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
-      D["Integer obj"] -->|"自动拆箱"| E["obj.intValue()"]
-      E --> F["int 基本类型"]
+      D["Integer obj"] -->|"Automatic unboxing"| E["obj.intValue()"]
+      E --> F["int primitive type"]
     end
 
-    subgraph Boxing["装箱过程"]
+    subgraph Boxing["Boxing process"]
       direction LR
       style Boxing fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
-      A["int i = 10"] -->|"自动装箱"| B["Integer.valueOf(10)"]
-      B --> C["Integer 对象"]
+      A["int i = 10"] -->|"Automatic boxing"| B["Integer.valueOf(10)"]
+      B --> C["Integer object"]
     end
   end
 
@@ -770,14 +768,14 @@ flowchart LR
   linkStyle default stroke-width:1.5px,opacity:0.8
 ```
 
-举例：
+Example:
 
 ```java
-Integer i = 10;  //装箱
-int n = i;   //拆箱
+Integer i = 10;  // boxing
+int n = i;   // unboxing
 ```
 
-上面这两行代码对应的字节码为：
+The two statements above compile into bytecode similar to the following:
 
 ```java
    L1
@@ -809,18 +807,18 @@ int n = i;   //拆箱
     RETURN
 ```
 
-从字节码中，我们发现装箱其实就是调用了 包装类的 `valueOf()` 方法，拆箱其实就是调用了 `xxxValue()` 方法。
+The bytecode shows that boxing usually calls a wrapper method such as `Integer.valueOf()`, while unboxing invokes a method such as `intValue()`.
 
-因此，
+For example:
 
-- `Integer i = 10` 等价于 `Integer i = Integer.valueOf(10)`
-- `int n = i` 等价于 `int n = i.intValue()`;
+- `Integer i = 10` behaves like `Integer i = Integer.valueOf(10)`.
+- `int n = i` behaves like `int n = i.intValue()`.
 
-注意：**如果频繁拆装箱的话，也会严重影响系统的性能。我们应该尽量避免不必要的拆装箱操作。**
+**Avoid unnecessary autoboxing and unboxing in performance-sensitive loops.** Boxing may allocate objects and incur overhead, while unboxing a `null` wrapper results in a `NullPointerException`.
 
 ```java
 private static long sum() {
-    // 应该使用 long 而不是 Long
+    // Use primitive long instead of boxed Long
     Long sum = 0L;
     for (long i = 0; i <= Integer.MAX_VALUE; i++)
         sum += i;
