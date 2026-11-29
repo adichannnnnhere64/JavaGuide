@@ -145,6 +145,13 @@
       "sourcePath": "docs/java/basis/java-basic-questions-02.md",
       "sourceRevision": "a67570a0",
       "sourceBlobSha": "70a08afe8bbe258c710a865f0e06acb06e536563"
+    },
+    "docs/java/basis/java-basic-questions-01.md": {
+      "status": "translated",
+      "review": "pending",
+      "sourcePath": "docs/java/basis/java-basic-questions-01.md",
+      "sourceRevision": "a67570a0",
+      "sourceBlobSha": "feef8f0361c9e346bca7a89c5f4bbb748fc494bc"
     }
   },
   "rules": [
@@ -172,17 +179,17 @@
     ],
     "remaining": []
   },
-  "note": "20 draft English pages are tracked. Java Interview Questions Part 2 is complete. Part 1 and most other upstream content remain Chinese; a passing build and human technical review are required before calling the site production-ready.",
+  "note": "21 English draft Markdown pages tracked, including Java fundamentals interview Parts 1, 2 and 3. Remaining JavaGuide sections include substantial untranslated content. Human technical review and successful CI are required before declaring this production-ready.",
   "validation": {
     "markdownStructure": "source/translation code-fence parity verified for the two translated full articles",
     "originalLinks": "all source Markdown link destinations preserved across seven translated Java pages",
     "chineseProse": "no Chinese characters found in the eight tracked translated pages",
     "automatedChecks": "scripts/validate-translations.mjs and .github/workflows/english-translation-ci.yml added",
-    "vuepressBuild": "GitHub Actions pending for latest PR head",
+    "vuepressBuild": "Latest commits awaiting CI verification",
     "internalLinkResolution": "CI docs test passed on b2df6ac9; latest commits need fresh check",
     "technicalReview": "pending",
     "review": "pending",
-    "latestContentQA": "Java Interview Questions Part 2 fully translated: all 32 H2-H4 headings, 68 code fences, original URLs and diagrams preserved. No Chinese characters remain.",
+    "latestContentQA": "Java Fundamentals Interview Questions Part 1 translated: 40 H2-H4 headings, 88 fence boundaries, all 12 images and source reference URLs preserved (some Chinese URL paths percent-encoded); no Chinese characters remain. Parts 1, 2 and 3 now have full English drafts.",
     "build": "Awaiting CI on current branch head"
   }
 }
